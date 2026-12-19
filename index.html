@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>TrọThật Hà Nội - Phòng Trọ, Chung Cư Mini Thật & Bản Đồ</title>
+    <meta name="description" content="TrọThật Hà Nội - Kho phòng trọ, Studio, chung cư mini ảnh thật, giá thật, xem bản đồ vị trí và tìm phòng gần bạn tại 12 quận Hà Nội.">
+    <meta name="keywords" content="TrọThật, TroThat, tìm phòng trọ Hà Nội, chung cư mini Hà Nội, studio Hà Nội, bản đồ phòng trọ">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="TrọThật Hà Nội">
+    <meta property="og:title" content="TrọThật Hà Nội - Phòng Thật, Giá Thật & Bản Đồ 12 Quận">
+    <meta property="og:description" content="Kho phòng trọ, Studio, 1N1K ảnh thật, giá minh bạch, xem vị trí trên bản đồ và nhắn Zalo/Messenger trực tiếp.">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "TrọThật Hà Nội",
+        "alternateName": ["TrọThật", "TroThat", "TroThat.vn"],
+        "description": "Hệ thống kho phòng trọ, Studio, chung cư mini thật kèm bản đồ 12 quận Hà Nội."
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 900: '#134e4a' },
+                        accent: { 500: '#f97316', 600: '#ea580c' }
+                    }
+                }
+            }
+        };
+        window.BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        window.FALLBACK_ROOM_IMG = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80';
+        window.handleImgError = function (img) {
+            if (!img) return;
+            const current = img.getAttribute('src') || '';
+            if (!current || current.startsWith('data:image/gif')) return;
+            const driveMatch = current.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+            if (driveMatch && !img.dataset.driveRetried) {
+                img.dataset.driveRetried = '1';
+                img.src = `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1200`;
+                return;
+            }
+            if (!img.dataset.fallbackApplied) {
+                img.dataset.fallbackApplied = '1';
+                img.src = window.FALLBACK_ROOM_IMG;
+            }
+        };
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #f8fafc; color: #0f172a; touch-action: manipulation; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .price-marker {
+            background: #0f766e; color: #fff; font-weight: 700; font-size: 12px;
+            padding: 4px 9px; border-radius: 999px; border: 2px solid #fff;
+            box-shadow: 0 3px 10px rgba(15, 118, 110, 0.35); white-space: nowrap;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .price-marker:hover, .price-marker.active { background: #ea580c; transform: scale(1.12); z-index: 999 !important; }
+        .leaflet-div-icon { background: transparent !important; border: none !important; }
+        .custom-cluster-icon { background: rgba(13, 148, 136, 0.22); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .custom-cluster-icon span { background: #0d9488; color: #fff; font-weight: 800; font-size: 13px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.22); }
+        .custom-cluster-icon.large { background: rgba(234, 88, 12, 0.24); }
+        .custom-cluster-icon.large span { background: #ea580c; width: 40px; height: 40px; font-size: 14px; }
+        @keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 104, 255, 0.38); } 50% { box-shadow: 0 0 0 8px rgba(0, 104, 255, 0); } }
+        .zalo-pulse { animation: softPulse 2.4s infinite; }
+        .wm-overlay { pointer-events: none; position: absolute; inset: 0; overflow: hidden; display: flex; padding: 8px; z-index: 5; }
+        .wm-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(15, 23, 42, 0.52); color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; backdrop-filter: blur(2px); white-space: nowrap; }
+        .wm-badge img { height: 16px; width: auto; object-fit: contain; border-radius: 2px; }
+        .wm-tiled { position: absolute; inset: -30%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 28px; transform: rotate(-24deg); pointer-events: none; }
+        .wm-tiled span { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65); text-shadow: 0 1px 3px rgba(0,0,0,0.55); white-space: nowrap; }
+        .room-card { content-visibility: auto; contain-intrinsic-size: 360px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <div id="floatingContactWrap" class="fixed top-20 sm:top-24 right-3 z-[1250] flex flex-col gap-2.5">
+        <button onclick="openFloatingZalo()" title="Nhắn Zalo tư vấn ngay" class="zalo-pulse w-12 h-12 rounded-full bg-[#0068FF] hover:bg-[#0056d6] text-white shadow-lg border-2 border-white flex flex-col items-center justify-center transition transform hover:scale-105 active:scale-95">
+            <span class="font-extrabold text-[13px] leading-none tracking-tight">Zalo</span>
+            <span class="text-[8px] font-semibold opacity-90 mt-0.5">Chat ngay</span>
+        </button>
+        <button onclick="openFloatingMessenger()" title="Nhắn Messenger tư vấn ngay" class="w-12 h-12 rounded-full bg-gradient-to-tr from-[#0084FF] via-[#0099FF] to-[#A033FF] hover:brightness-110 text-white shadow-lg border-2 border-white flex items-center justify-center transition transform hover:scale-105 active:scale-95">
+            <i class="fa-brands fa-facebook-messenger text-2xl"></i>
+        </button>
+    </div>
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1500] flex flex-col gap-2 items-center pointer-events-none w-[92%] max-w-md"></div>
+
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <button onclick="resetAllFilters()" class="flex items-center gap-2.5 text-left group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shadow-md group-hover:scale-105 transition">
+                    <i class="fa-solid fa-house-chimney text-lg"></i>
+                </div>
+                <div>
+                    <div class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight">Trọ<span class="text-brand-600">Thật</span> <span class="text-xs font-bold text-slate-500">Hà Nội</span></div>
+                    <div class="text-[11px] text-slate-500 hidden sm:block">Phòng thật • Giá thật • Bản đồ 12 quận</div>
+                </div>
+            </button>
+            <div class="flex items-center gap-2">
+                <button id="savedNavBtn" onclick="toggleSavedView()" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                    <i class="fa-regular fa-heart text-rose-500"></i>
+                    <span class="hidden sm:inline">Đã lưu</span>
+                    <span id="savedCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
+                </button>
+                <button onclick="openNeedRoomModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-accent-500 hover:bg-accent-600 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Nhờ tìm phòng</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                <div class="md:col-span-5 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input id="searchInput" type="text" oninput="debouncedApplyFilters()" placeholder="Tìm tên đường, ngõ, trường ĐH, mã phòng (VD: TX325)..." class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-sm">
+                    <button id="clearSearchBtn" onclick="clearSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                </div>
+                <div class="md:col-span-3">
+                    <select id="districtFilter" onchange="clientPage=1; applyFilters()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-600 outline-none text-sm bg-white font-medium">
+                        <option value="">Tất cả 12 Quận Hà Nội</option>
+                        <option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option>
+                        <option value="Cầu Giấy">Cầu Giấy</option><option value="Thanh Xuân">Thanh Xuân</option>
+                        <option value="Đống Đa">Đống Đa</option><option value="Ba Đình">Ba Đình</option>
+                        <option value="Hai Bà Trưng">Hai Bà Trưng</option><option value="Hoàng Mai">Hoàng Mai</option>
+                        <option value="Hà Đông">Hà Đông</option><option value="Tây Hồ">Tây Hồ</option>
+                        <option value="Long Biên">Long Biên</option><option value="Hoàn Kiếm">Hoàn Kiếm</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 md:col-span-4 gap-2">
+                    <select id="priceFilter" onchange="clientPage=1; applyFilters()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-brand-600 outline-none text-sm bg-white font-medium">
+                        <option value="">Mọi mức giá</option><option value="0-3.5">Dưới 3.5 triệu</option>
+                        <option value="3.5-5">3.5 - 5 triệu</option><option value="5-7">5 - 7 triệu</option><option value="7-99">Trên 7 triệu</option>
+                    </select>
+                    <select id="typeFilter" onchange="clientPage=1; applyFilters()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-brand-600 outline-none text-sm bg-white font-medium">
+                        <option value="">Loại phòng</option><option value="Studio">Studio</option><option value="1N1K">1 Ngủ 1 Khách</option>
+                        <option value="2N1K">2 Ngủ 1 Khách</option><option value="Chung cư mini">Chung cư mini</option><option value="KTX/Sleepbox">KTX / Sleepbox</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                <button id="chipNearMe" onclick="toggleNearMe()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-brand-50 text-xs font-semibold text-slate-700 transition"><i class="fa-solid fa-location-crosshairs text-brand-600"></i><span>Gần bạn</span></button>
+                <button id="chip_elevator" onclick="toggleQuickChip('elevator')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"><i class="fa-solid fa-elevator text-slate-500"></i> Thang máy</button>
+                <button id="chip_balcony" onclick="toggleQuickChip('balcony')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"><i class="fa-solid fa-sun text-amber-500"></i> Ban công</button>
+                <button id="chip_noOwner" onclick="toggleQuickChip('noOwner')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"><i class="fa-solid fa-key text-emerald-600"></i> Không chung chủ</button>
+                <button id="chip_pet" onclick="toggleQuickChip('pet')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"><i class="fa-solid fa-paw text-orange-500"></i> Nuôi pet</button>
+                <button id="chip_ev" onclick="toggleQuickChip('ev')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"><i class="fa-solid fa-bolt text-sky-500"></i> Nhận xe điện</button>
+                <button id="resetChipsBtn" onclick="resetAllFilters()" class="hidden shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-rotate-left mr-1"></i>Xóa lọc</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-start gap-2.5 pt-2 border-t border-slate-100 pr-14 sm:pr-0">
+                <select id="sortFilter" onchange="applyFilters()" class="px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 outline-none focus:border-brand-600 cursor-pointer">
+                    <option value="newest">Mới nhất</option><option value="price_asc">Giá thấp đến cao</option><option value="price_desc">Giá cao đến thấp</option><option value="nearest">Gần bạn nhất</option>
+                </select>
+                <div class="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200">
+                    <button id="btnViewList" onclick="setViewMode('list')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-white text-brand-700 shadow-sm transition"><i class="fa-solid fa-grip"></i> Danh sách</button>
+                    <button id="btnViewMap" onclick="setViewMode('map')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition"><i class="fa-solid fa-map-location-dot"></i> Bản đồ</button>
+                </div>
+                <div id="resultCountText" class="text-xs sm:text-sm text-slate-500 font-medium ml-1">Đang tải danh sách phòng...</div>
+            </div>
+        </div>
+    </section>
+
+    <div id="savedBanner" class="hidden bg-rose-50 border-b border-rose-200">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-rose-800 text-sm font-semibold"><i class="fa-solid fa-heart text-rose-500"></i><span id="savedBannerText">Đang xem danh sách phòng bạn đã lưu</span></div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="sendSavedRoomsVia('zalo')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0068FF] hover:bg-[#0055d4] text-white text-xs font-bold shadow-sm transition"><i class="fa-solid fa-comment-dots"></i> Nhắn hỏi tất cả qua Zalo</button>
+                <button onclick="sendSavedRoomsVia('messenger')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#0084FF] to-[#A033FF] text-white text-xs font-bold shadow-sm transition"><i class="fa-brands fa-facebook-messenger"></i> Gửi gộp qua Messenger</button>
+                <button onclick="toggleSavedView()" class="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100">Xem tất cả phòng</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+        <div id="listViewContainer">
+            <div id="roomsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
+            <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200">
+                <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3"><i class="fa-solid fa-house-circle-xmark"></i></div>
+                <h3 class="font-bold text-slate-800 text-lg">Không tìm thấy phòng phù hợp</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-4">Bạn thử bỏ bớt bộ lọc hoặc nhờ chúng mình tìm phòng theo yêu cầu nhé.</p>
+                <div class="flex justify-center gap-2">
+                    <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold hover:bg-slate-50">Xóa bộ lọc</button>
+                    <button onclick="openNeedRoomModal()" class="px-4 py-2 rounded-xl bg-accent-500 text-white text-sm font-bold hover:bg-accent-600">Nhờ tìm phòng</button>
+                </div>
+            </div>
+            <div id="clientPagination" class="mt-7 flex flex-wrap items-center justify-center gap-1.5"></div>
+        </div>
+        <div id="mapViewContainer" class="hidden">
+            <div class="relative bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                <div id="mainMap" class="w-full h-[70vh] min-h-[460px] z-10"></div>
+                <button onclick="toggleNearMe(true)" class="absolute top-3 right-3 z-[400] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-brand-50 text-slate-800 text-xs font-bold shadow-md border border-slate-200 transition"><i class="fa-solid fa-location-crosshairs text-brand-600"></i><span>Gần bạn</span></button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 text-xs py-6 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div><span class="font-bold text-white text-sm">TrọThật Hà Nội</span> • Phòng thật, giá thật, cập nhật hàng ngày.</div>
+            <div class="flex items-center gap-4">
+                <button onclick="openNeedRoomModal()" class="hover:text-white transition">Nhờ tìm phòng miễn phí</button>
+                <button onclick="openFloatingZalo()" class="hover:text-white transition">Tư vấn Zalo</button>
+            </div>
+        </div>
+    </footer>
+
+    <div id="detailModal" onclick="if(event.target===this) closeDetailModal()" class="hidden fixed inset-0 z-[1100] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-4xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+            <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white sticky top-0 z-20">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="detailCodeBadge" class="shrink-0 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-extrabold text-xs border border-brand-200">TX325</span>
+                    <h2 id="detailTitle" class="font-bold text-slate-900 text-sm sm:text-base truncate">Tiêu đề phòng</h2>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="copyCurrentRoomLink()" title="Sao chép link phòng" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"><i class="fa-solid fa-link"></i><span class="hidden sm:inline">Copy link</span></button>
+                    <button id="detailSaveBtn" onclick="toggleSaveCurrentDetail()" class="w-9 h-9 rounded-full border border-slate-200 hover:bg-rose-50 flex items-center justify-center text-slate-600"><i class="fa-regular fa-heart"></i></button>
+                    <button onclick="closeDetailModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+            <div class="overflow-y-auto flex-1 p-4 sm:p-6 space-y-5">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="inline-flex p-1 rounded-xl bg-slate-100 text-xs font-bold">
+                            <button id="tabMediaPhotos" onclick="switchDetailMedia('photos')" class="px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm"><i class="fa-regular fa-images mr-1"></i>Ảnh phòng (<span id="detailPhotoCount">0</span>)</button>
+                            <button id="tabMediaVideo" onclick="switchDetailMedia('video')" class="hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900"><i class="fa-solid fa-circle-play mr-1 text-rose-500"></i>Video thực tế</button>
+                        </div>
+                        <button onclick="openLightbox(currentDetailImgIdx)" class="text-xs font-semibold text-brand-700 hover:underline"><i class="fa-solid fa-expand mr-1"></i>Phóng to</button>
+                    </div>
+                    <div id="detailPhotoWrap" class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] select-none">
+                        <img id="detailMainImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImgError(this)" onclick="openLightbox(currentDetailImgIdx)" class="w-full h-full object-cover cursor-zoom-in transition">
+                        <div id="detailWatermarkLayer"></div>
+                        <button onclick="stepDetailImage(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button onclick="stepDetailImage(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-right"></i></button>
+                        <div id="detailImgCounter" class="absolute bottom-2.5 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-bold z-10">1 / 1</div>
+                    </div>
+                    <div id="detailVideoWrap" class="hidden bg-black rounded-2xl overflow-hidden aspect-video"></div>
+                    <div id="detailThumbs" class="flex gap-2 overflow-x-auto no-scrollbar mt-2.5 pb-1"></div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="p-3 rounded-2xl bg-brand-50 border border-brand-100"><div class="text-[11px] text-brand-700 font-semibold">Giá thuê</div><div id="detailPrice" class="text-lg font-extrabold text-brand-800 mt-0.5">3.8 tr/th</div></div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Diện tích</div><div id="detailArea" class="text-base font-bold text-slate-800 mt-0.5">26 m²</div></div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Loại phòng</div><div id="detailType" class="text-base font-bold text-slate-800 mt-0.5">Studio</div></div>
+                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Tình trạng</div><div id="detailAvail" class="text-base font-bold text-emerald-800 mt-0.5">Còn 2 phòng</div></div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-start gap-2 text-sm text-slate-800 font-semibold"><i class="fa-solid fa-location-dot text-brand-600 mt-1"></i><span id="detailAddress">Ngõ 105 Tân Xuân, Bắc Từ Liêm</span></div>
+                    <p id="detailDesc" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white"><h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2"><i class="fa-solid fa-receipt text-brand-600"></i> Phí dịch vụ minh bạch</h3><div id="detailFeesList" class="grid grid-cols-2 gap-2.5 text-xs"></div></div>
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white"><h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2"><i class="fa-solid fa-couch text-accent-500"></i> Nội thất & An toàn PCCC</h3><div id="detailAmenitiesList" class="flex flex-wrap gap-1.5 text-xs"></div></div>
+                </div>
+                <div class="space-y-2"><h3 class="font-bold text-slate-900 text-sm flex items-center gap-2"><i class="fa-solid fa-map-pin text-brand-600"></i> Vị trí khu vực</h3><div id="detailMiniMap" class="w-full h-56 rounded-2xl border border-slate-200 overflow-hidden z-10"></div></div>
+            </div>
+            <div class="p-3.5 sm:px-6 border-t border-slate-200 bg-white grid grid-cols-2 gap-2.5">
+                <button onclick="contactCurrentRoom('zalo')" class="py-3 px-4 rounded-2xl bg-[#0068FF] hover:bg-[#0055d4] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]"><i class="fa-solid fa-comment-dots text-base"></i><span>Nhắn Zalo ngay</span></button>
+                <button onclick="contactCurrentRoom('messenger')" class="py-3 px-4 rounded-2xl bg-gradient-to-r from-[#0084FF] to-[#A033FF] hover:brightness-110 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]"><i class="fa-brands fa-facebook-messenger text-base"></i><span>Nhắn Messenger</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="lightboxModal" onclick="if(event.target===this) closeLightbox()" class="hidden fixed inset-0 z-[1400] bg-black/95 flex items-center justify-center p-3">
+        <button onclick="closeLightbox()" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl z-20"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="stepLightbox(-1)" class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg z-20"><i class="fa-solid fa-chevron-left"></i></button>
+        <div id="lightboxSwipeArea" class="relative max-w-5xl max-h-[86vh] flex items-center justify-center">
+            <img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImgError(this)" class="max-w-full max-h-[85vh] object-contain rounded-lg select-none">
+            <div id="lightboxCounter" class="absolute -bottom-9 left-1/2 -translate-x-1/2 text-white/90 text-sm font-bold">1 / 1</div>
+        </div>
+        <button onclick="stepLightbox(1)" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg z-20"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <div id="needRoomModal" onclick="if(event.target===this) closeNeedRoomModal()" class="hidden fixed inset-0 z-[1150] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center justify-between">
+                <div><h3 class="font-extrabold text-base">Nhờ tìm phòng miễn phí</h3><p class="text-xs text-brand-100">Gửi nhu cầu — mình lọc căn đẹp gửi qua Zalo sau 5 phút</p></div>
+                <button onclick="closeNeedRoomModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="submitNeedRoomForm(event)" class="p-5 space-y-3.5 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Tên của bạn *</label><input id="leadName" required maxlength="80" type="text" placeholder="VD: Minh Anh" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-600 outline-none"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">SĐT / Zalo *</label><input id="leadPhone" required type="tel" placeholder="09xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-600 outline-none"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Quận muốn ở</label><select id="leadDistrict" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Cầu Giấy">Cầu Giấy</option><option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option><option value="Thanh Xuân">Thanh Xuân</option><option value="Đống Đa">Đống Đa</option><option value="Ba Đình">Ba Đình</option><option value="Hai Bà Trưng">Hai Bà Trưng</option><option value="Hoàng Mai">Hoàng Mai</option><option value="Hà Đông">Hà Đông</option><option value="Tây Hồ">Tây Hồ</option><option value="Long Biên">Long Biên</option><option value="Hoàn Kiếm">Hoàn Kiếm</option></select></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Ngân sách</label><select id="leadBudget" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Dưới 3.5 triệu">Dưới 3.5 triệu</option><option value="3.5 - 5 triệu" selected>3.5 - 5 triệu</option><option value="5 - 7 triệu">5 - 7 triệu</option><option value="Trên 7 triệu">Trên 7 triệu</option></select></div>
+                </div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Yêu cầu thêm</label><textarea id="leadNote" maxlength="350" rows="2" placeholder="VD: Cần ban công thoáng, có 1 xe máy điện..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-600 outline-none"></textarea></div>
+                <button id="leadSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-bold shadow-md transition">Gửi yêu cầu tìm phòng</button>
+            </form>
+        </div>
+    </div>
+
+<script>
+const PROD_CONFIG = {
+    supabaseUrl: 'https://rpllylcnmcaynsdkkhfz.supabase.co',
+    supabaseKey: 'sb_publishable_K5E8sCDq0d0Z8k698TKe2g_3upsl6rN',
+    zaloPhone: '0888596470',
+    messengerUrl: 'https://m.me/trothat'
+};
+const STORAGE_KEYS = { rooms: 'pdhn_rooms_v5', leads: 'pdhn_leads_v5', saved: 'pdhn_saved_v5', watermark: 'pdhn_wm_v5', contact: 'pdhn_contact_v5', logs: 'pdhn_contact_logs_v5', deploy: 'pdhn_deploy_v1', publicCache: 'tr_public_cache_v1' };
+const SAMPLE_IMGS = ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80','https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80','https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80'];
+function daysAgoTs(d) { return Date.now() - d * 86400000; }
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+const PUBLIC_FALLBACK_ROOMS = [
+    { id: 'r1', code: 'TX325', title: 'Studio ban công rộng full nội thất mới 100%', district: 'Bắc Từ Liêm', publicAddress: 'Ngõ 105 Tân Xuân, Xuân Đỉnh', price: 3.8, area: 26, type: 'Studio', availableCount: 3, active: true, lat: 21.0738, lng: 105.7852, images: [SAMPLE_IMGS[0], SAMPLE_IMGS[1]], videoUrl: '', fees: { elec: '3.800đ/số', water: '30k/khối', internet: '100k/phòng', service: '150k/người' }, elevator: true, balcony: true, noOwner: true, pet: false, ev: true, furniture: 'Full nội thất, PCCC chuẩn', desc: 'Phòng mới tinh, khóa vân tay 2 lớp.', createdAt: daysAgoTs(2) }
+];
+let supabaseClient = null, isSupabaseMode = false, rooms = [], savedIds = [];
+let watermarkConfig = { enabled: true, logoDataUrl: '', text: 'TrọThật.vn', position: 'bottom-right', opacity: 0.75 };
+let contactConfig = { zaloPhone: PROD_CONFIG.zaloPhone, messengerUrl: PROD_CONFIG.messengerUrl };
+let quickChips = { elevator: false, balcony: false, noOwner: false, pet: false, ev: false };
+let onlySavedMode = false, nearMeActive = false, userCoords = null, viewMode = 'list', clientPage = 1;
+let mainMap = null, markerClusterGroup = null, userLocationMarker = null, detailMiniMap = null, currentDetailRoom = null, currentDetailImgIdx = 0, filterTimer = null, lastLeadSubmitAt = 0, leafletLoadPromise = null;
+function isSlowNetwork() { const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection; return Boolean(c && (c.saveData || c.effectiveType === '2g' || c.effectiveType === '3g')); }
+function loadFromStorage(k, f) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch { return f; } }
+function saveToStorage(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function safeAttrId(id) { return String(id || '').replace(/[^a-zA-Z0-9_-]/g, ''); }
+function sanitizeUrl(raw, allowDataImage = false) { const s = String(raw || '').trim(); if (!s) return ''; if (allowDataImage && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(s)) return s; try { const u = new URL(s, window.location.origin); if (u.protocol === 'https:' || u.protocol === 'http:') return u.href; } catch {} return ''; }
+function optimizeImageUrl(rawUrl, mode = 'card') { const c = sanitizeUrl(rawUrl, true); if (!c || c.startsWith('data:')) return c || window.FALLBACK_ROOM_IMG; const w = mode === 'card' ? (isSlowNetwork() ? 480 : 640) : (isSlowNetwork() ? 900 : 1280); if (c.includes('res.cloudinary.com/') && c.includes('/image/upload/') && !c.includes('f_auto')) return c.replace('/image/upload/', `/image/upload/f_auto,q_auto:eco,w_${w},c_limit/`); if (/^https:\/\/lh3\.googleusercontent\.com\/d\/[a-zA-Z0-9_-]+$/.test(c)) return `${c}=w${w}`; return c; }
+function safeOpenUrl(u) { const c = sanitizeUrl(u, false); if (!c) return showToast('Đường dẫn liên hệ không hợp lệ!', 'error'); window.open(c, '_blank', 'noopener,noreferrer'); }
+function formatPrice(v) { return `${(Number(v) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr/th`; }
+function haversineKm(a, b, c, d) { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180; const k = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return R * 2 * Math.atan2(Math.sqrt(k), Math.sqrt(Math.max(0, 1 - k))); }
+function showToast(msg, type = 'success') { const w = document.getElementById('toastContainer'), el = document.createElement('div'); const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-brand-700'; el.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 pointer-events-auto`; el.textContent = msg; w.appendChild(el); setTimeout(() => el.remove(), 2800); }
+function copyText(t) { return navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve(); }
+function normalizeMessengerUrl(raw) { let s = String(raw || '').trim(); if (!s) return 'https://m.me/trothat'; if (/^https?:\/\//i.test(s)) { try { const u = new URL(s), h = u.hostname.toLowerCase(); if (h === 'm.me' || h === 'www.m.me') return 'https://m.me/' + encodeURIComponent(u.pathname.replace(/^\/+/, '').split('/')[0] || 'trothat'); if (h === 'facebook.com' || h === 'www.facebook.com' || h === 'm.facebook.com') { const id = u.searchParams.get('id'); if (u.pathname.includes('profile.php') && id) return 'https://m.me/' + id; const slug = u.pathname.replace(/^\/+/, '').split('/')[0]; if (slug) return 'https://m.me/' + encodeURIComponent(slug); } } catch {} return 'https://m.me/trothat'; } return 'https://m.me/' + encodeURIComponent(s.replace(/^@/, '')); }
+function isValidSupabaseUrl(raw) { try { const u = new URL(String(raw || '').trim()); return u.protocol === 'https:' && (u.hostname.endsWith('.supabase.co') || u.hostname.endsWith('.supabase.in')); } catch { return false; } }
+function getRoomShareUrl(code) { return `${window.location.href.split('?')[0]}?phong=${encodeURIComponent(code)}`; }
+function toPublicRoom(r) { return { id: String(r.id || ''), code: String(r.code || ''), title: String(r.title || ''), district: String(r.district || ''), publicAddress: String(r.publicAddress || r.public_address || ''), price: Number(r.price) || 0, area: Number(r.area) || 25, type: String(r.type || 'Studio'), availableCount: Number(r.availableCount ?? r.available_count) || 1, active: Boolean(r.active), lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150, images: Array.isArray(r.images) ? r.images : [], videoUrl: String(r.videoUrl || r.video_url || ''), fees: r.fees || {}, elevator: Boolean(r.elevator), balcony: Boolean(r.balcony), noOwner: Boolean(r.noOwner ?? r.no_owner), pet: Boolean(r.pet), ev: Boolean(r.ev), furniture: String(r.furniture || ''), desc: String(r.desc || r.description || ''), createdAt: typeof r.createdAt === 'number' ? r.createdAt : (Date.parse(r.created_at) || 0) }; }
+function renderWatermarkOverlayHtml(cfg, isDataUrl) { if (!cfg || !cfg.enabled || isDataUrl || (!cfg.logoDataUrl && !cfg.text)) return ''; const op = Math.max(0.2, Math.min(1, Number(cfg.opacity) || 0.75)); if (cfg.position === 'tiled') return `<div class="wm-overlay" style="opacity:${op}"><div class="wm-tiled">${Array(8).fill(`<span>${escapeHtml(cfg.text || 'TrọThật.vn')}</span>`).join('')}</div></div>`; const pos = { 'bottom-right': 'items-end justify-end', 'bottom-left': 'items-end justify-start', 'top-right': 'items-start justify-end', 'center': 'items-center justify-center' }[cfg.position] || 'items-end justify-end'; const sl = sanitizeUrl(cfg.logoDataUrl, true); return `<div class="wm-overlay ${pos}" style="opacity:${op}"><div class="wm-badge">${sl ? `<img src="${escapeHtml(sl)}">` : ''}${cfg.text ? `<span>${escapeHtml(cfg.text)}</span>` : ''}</div></div>`; }
+function notifyWorkerServer(payload) { if (!isSupabaseMode && window.location.protocol !== 'https:') return; fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {}); }
+function recordRoomView(room) { try { if (sessionStorage.getItem('tr_viewed_' + room.id)) return; sessionStorage.setItem('tr_viewed_' + room.id, '1'); } catch {} if (isSupabaseMode && supabaseClient) { Promise.resolve(supabaseClient.rpc('increment_room_view', { p_room_id: room.id })).then(() => {}, () => {}); } }
+function recordContactAction(channel, room, customNote = '') { const now = Date.now(), roomCode = room ? room.code : 'Chung', address = room ? `${room.publicAddress}, ${room.district}` : (customNote || 'Liên hệ từ nút nổi'), price = room ? room.price : 0; if (isSupabaseMode && supabaseClient) { Promise.resolve(supabaseClient.from('contact_logs').insert({ id: `cl_${now}_${Math.random().toString(36).slice(2, 6)}`, channel, room_code: roomCode.slice(0, 40), address: address.slice(0, 200), price: Math.max(0, Math.min(1000, Number(price) || 0)) })).then(() => {}, () => {}); if (room) Promise.resolve(supabaseClient.rpc('increment_room_contact', { p_room_id: room.id })).then(() => {}, () => {}); } notifyWorkerServer({ type: 'contact', channel, roomCode, address, price }); }
+function ensureLeafletLoaded() { if (window.L && typeof window.L.markerClusterGroup === 'function') return Promise.resolve(); if (leafletLoadPromise) return leafletLoadPromise; const css = (h) => new Promise(r => { if (document.querySelector(`link[href="${h}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); }); const js = (s) => new Promise((r, j) => { const el = document.createElement('script'); el.src = s; el.onload = r; el.onerror = j; document.head.appendChild(el); }); leafletLoadPromise = Promise.all([css('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'), css('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css'), css('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css'), js('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')]).then(() => js('https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js')).catch(e => { leafletLoadPromise = null; throw e; }); return leafletLoadPromise; }
+function getFilteredRooms() { const q = (document.getElementById('searchInput').value || '').trim().toLowerCase(), dist = document.getElementById('districtFilter').value, priceRange = document.getElementById('priceFilter').value, type = document.getElementById('typeFilter').value, sortBy = document.getElementById('sortFilter').value; let list = rooms.filter(r => { if (!r.active) return false; if (onlySavedMode && !savedIds.includes(r.id)) return false; if (dist && r.district !== dist) return false; if (type && r.type !== type) return false; if (priceRange) { const [min, max] = priceRange.split('-').map(Number); if (r.price < min || r.price > max) return false; } if (q && !`${r.code} ${r.title} ${r.publicAddress} ${r.district} ${r.desc || ''}`.toLowerCase().includes(q)) return false; for (const k in quickChips) if (quickChips[k] && !r[k]) return false; return true; }).map(r => ({ ...r, _distKm: userCoords ? haversineKm(userCoords.lat, userCoords.lng, r.lat, r.lng) : null })); if (sortBy === 'price_asc') list.sort((a, b) => a.price - b.price); else if (sortBy === 'price_desc') list.sort((a, b) => b.price - a.price); else if (sortBy === 'nearest' && userCoords) list.sort((a, b) => (a._distKm ?? 999) - (b._distKm ?? 999)); else list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); return list; }
+function debouncedApplyFilters() { const v = document.getElementById('searchInput').value; document.getElementById('clearSearchBtn').classList.toggle('hidden', !v); clearTimeout(filterTimer); filterTimer = setTimeout(() => { clientPage = 1; applyFilters(); }, 180); }
+function clearSearchInput() { document.getElementById('searchInput').value = ''; document.getElementById('clearSearchBtn').classList.add('hidden'); clientPage = 1; applyFilters(); }
+function toggleQuickChip(k) { quickChips[k] = !quickChips[k]; const b = document.getElementById('chip_' + k); b.classList.toggle('bg-brand-600', quickChips[k]); b.classList.toggle('text-white', quickChips[k]); b.classList.toggle('bg-white', !quickChips[k]); clientPage = 1; applyFilters(); }
+function toggleNearMe(forceOn = false) { if (nearMeActive && !forceOn) { nearMeActive = false; document.getElementById('chipNearMe').classList.remove('bg-brand-600', 'text-white'); document.getElementById('sortFilter').value = 'newest'; applyFilters(); return; } if (!navigator.geolocation) return showToast('Không hỗ trợ GPS', 'error'); navigator.geolocation.getCurrentPosition(pos => { userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude }; nearMeActive = true; document.getElementById('chipNearMe').classList.add('bg-brand-600', 'text-white'); document.getElementById('sortFilter').value = 'nearest'; clientPage = 1; applyFilters(); if (mainMap && viewMode === 'map') mainMap.setView([userCoords.lat, userCoords.lng], 14); }, () => showToast('Bật quyền vị trí để dùng Gần bạn', 'error')); }
+function resetAllFilters() { ['searchInput','districtFilter','priceFilter','typeFilter'].forEach(id => document.getElementById(id).value = ''); document.getElementById('sortFilter').value = 'newest'; onlySavedMode = false; nearMeActive = false; quickChips = {}; document.querySelectorAll('[id^=chip_]').forEach(b => b.classList.remove('bg-brand-600', 'text-white')); clientPage = 1; applyFilters(); }
+function toggleSavedView() { onlySavedMode = !onlySavedMode; clientPage = 1; applyFilters(); }
+function toggleSaveRoom(id) { const i = savedIds.indexOf(id); if (i >= 0) savedIds.splice(i, 1); else savedIds.push(id); saveToStorage(STORAGE_KEYS.saved, savedIds); applyFilters(); if (currentDetailRoom && currentDetailRoom.id === id) updateDetailSaveBtn(); }
+function updateDetailSaveBtn() { if (!currentDetailRoom) return; document.getElementById('detailSaveBtn').innerHTML = `<i class="${savedIds.includes(currentDetailRoom.id) ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart"></i>`; }
+function toggleSaveCurrentDetail() { if (currentDetailRoom) toggleSaveRoom(currentDetailRoom.id); }
+function sendSavedRoomsVia(ch) { const ls = rooms.filter(r => savedIds.includes(r.id) && r.active); if (!ls.length) return; const msg = 'Chào bạn, mình muốn hỏi các phòng đã lưu: ' + ls.map(r => `${r.code} (${r.publicAddress} - ${r.price}tr)`).join(', '); recordContactAction(ch, null, `Hỏi gộp ${ls.length} phòng`); if (ch === 'messenger') safeOpenUrl(`${normalizeMessengerUrl(contactConfig.messengerUrl)}?text=${encodeURIComponent(msg)}`); else { copyText(msg); showToast(`Đã copy ${ls.length} mã phòng!`); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); } }
+function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const sb = document.getElementById('savedCountBadge'); sb.textContent = savedIds.length; sb.classList.toggle('hidden', !savedIds.length); document.getElementById('savedNavBtn').classList.toggle('bg-rose-50', onlySavedMode); document.getElementById('savedNavBtn').classList.toggle('border-rose-300', onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${savedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const img = optimizeImageUrl((r.images && r.images[0]) ? r.images[0] : window.FALLBACK_ROOM_IMG, 'card'), sid = safeAttrId(r.id), sv = savedIds.includes(r.id); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border border-slate-200 hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, img.startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart text-sm"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-500 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-600 mr-1"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 flex justify-between text-[11px] font-semibold"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div></div></article>`; }).join(''); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-600 text-white' : 'border bg-white'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
+function setViewMode(m) { viewMode = m; const isL = m === 'list'; document.getElementById('listViewContainer').classList.toggle('hidden', !isL); document.getElementById('mapViewContainer').classList.toggle('hidden', isL); if (!isL) ensureLeafletLoaded().then(() => { if (!mainMap) { mainMap = L.map('mainMap', { preferCanvas: true }).setView([21.0285, 105.815], 12); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, updateWhenIdle: true }).addTo(mainMap); markerClusterGroup = L.markerClusterGroup({ maxClusterRadius: 48, chunkedLoading: true, iconCreateFunction: c => L.divIcon({ html: `<span>${c.getChildCount()}</span>`, className: c.getChildCount() >= 50 ? 'custom-cluster-icon large' : 'custom-cluster-icon', iconSize: [44, 44] }) }); mainMap.addLayer(markerClusterGroup); } setTimeout(() => { mainMap.invalidateSize(); updateMainMapMarkers(getFilteredRooms()); }, 120); }); }
+function updateMainMapMarkers(list) { if (!mainMap || !markerClusterGroup) return; markerClusterGroup.clearLayers(); if (userLocationMarker) mainMap.removeLayer(userLocationMarker); if (userCoords) userLocationMarker = L.circleMarker([userCoords.lat, userCoords.lng], { radius: 9, fillColor: '#2563eb', color: '#fff', weight: 3, fillOpacity: 1 }).addTo(mainMap); markerClusterGroup.addLayers(list.map(r => L.marker([r.lat, r.lng], { icon: L.divIcon({ html: `<div class="price-marker">${escapeHtml(r.price)}tr</div>`, className: 'leaflet-div-icon', iconSize: [54, 26], iconAnchor: [27, 13] }) }).bindPopup(`<div style="width:200px"><img src="${escapeHtml(optimizeImageUrl(r.images[0] || window.FALLBACK_ROOM_IMG, 'card'))}" style="width:100%;height:100px;object-fit:cover;border-radius:8px"><div style="font-weight:800;color:#0f766e;margin-top:4px">${formatPrice(r.price)}</div><div style="font-size:12px;font-weight:700">${escapeHtml(r.code)} - ${escapeHtml(r.publicAddress)}</div><button onclick="openDetailModal('${safeAttrId(r.id)}')" style="margin-top:6px;width:100%;padding:6px;border-radius:8px;background:#0d9488;color:#fff;font-weight:700;border:none">Xem chi tiết</button></div>`))); }
+function openDetailModal(id) { const r = rooms.find(x => x.id === id); if (!r) return; currentDetailRoom = r; currentDetailImgIdx = 0; recordRoomView(r); document.getElementById('detailCodeBadge').textContent = r.code; document.getElementById('detailTitle').textContent = r.title; document.getElementById('detailPrice').textContent = formatPrice(r.price); document.getElementById('detailArea').textContent = `${r.area} m²`; document.getElementById('detailType').textContent = r.type; document.getElementById('detailAvail').textContent = `Còn ${r.availableCount} phòng`; document.getElementById('detailAddress').textContent = `${r.publicAddress}, ${r.district}, Hà Nội`; document.getElementById('detailDesc').textContent = r.desc; const f = r.fees || {}; document.getElementById('detailFeesList').innerHTML = `<div class="p-2 rounded-xl bg-slate-50">Điện: <b>${escapeHtml(f.elec || '3.8k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Nước: <b>${escapeHtml(f.water || '30k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Mạng: <b>${escapeHtml(f.internet || '100k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Dịch vụ: <b>${escapeHtml(f.service || '150k')}</b></div>`; const tags = [r.elevator && 'Thang máy', r.balcony && 'Ban công', r.noOwner && 'Không chung chủ', r.pet && 'Nuôi pet', r.ev && 'Nhận xe điện'].filter(Boolean); document.getElementById('detailAmenitiesList').innerHTML = tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold">${escapeHtml(t)}</span>`).join(''); document.getElementById('tabMediaVideo').classList.toggle('hidden', !r.videoUrl); switchDetailMedia('photos'); const imgs = r.images.length ? r.images : [window.FALLBACK_ROOM_IMG]; document.getElementById('detailPhotoCount').textContent = imgs.length; document.getElementById('detailThumbs').innerHTML = imgs.map((s, i) => `<img src="${escapeHtml(optimizeImageUrl(s, 'card'))}" onclick="currentDetailImgIdx=${i};renderDetailImage()" class="w-16 h-12 object-cover rounded-lg cursor-pointer border-2 shrink-0">`).join(''); renderDetailImage(); updateDetailSaveBtn(); document.getElementById('detailModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; ensureLeafletLoaded().then(() => setTimeout(() => { if (!detailMiniMap) { detailMiniMap = L.map('detailMiniMap', { preferCanvas: true }).setView([r.lat, r.lng], 15); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(detailMiniMap); } detailMiniMap.eachLayer(l => { if (l instanceof L.Marker) detailMiniMap.removeLayer(l); }); detailMiniMap.setView([r.lat, r.lng], 15); L.marker([r.lat, r.lng]).addTo(detailMiniMap); detailMiniMap.invalidateSize(); }, 150)); }
+function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); document.getElementById('detailMainImg').src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; document.getElementById('detailWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); }
+function stepDetailImage(d) { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG]; currentDetailImgIdx = (currentDetailImgIdx + d + imgs.length) % imgs.length; renderDetailImage(); }
+function switchDetailMedia(t) { const p = t === 'photos'; document.getElementById('tabMediaPhotos').className = p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'; document.getElementById('tabMediaVideo').className = !p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : (currentDetailRoom?.videoUrl ? 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900' : 'hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'); document.getElementById('detailPhotoWrap').classList.toggle('hidden', !p); document.getElementById('detailThumbs').classList.toggle('hidden', !p); const vw = document.getElementById('detailVideoWrap'); vw.classList.toggle('hidden', p); if (!p && currentDetailRoom?.videoUrl) { const u = sanitizeUrl(currentDetailRoom.videoUrl, false), yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); vw.innerHTML = yt ? `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>` : `<video src="${escapeHtml(u)}" controls autoplay class="w-full h-full"></video>`; } else vw.innerHTML = ''; }
+function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); document.getElementById('detailVideoWrap').innerHTML = ''; document.body.style.overflow = ''; currentDetailRoom = null; }
+function openLightbox(i) { currentDetailImgIdx = i || 0; document.getElementById('lightboxImg').src = optimizeImageUrl(currentDetailRoom.images[currentDetailImgIdx] || window.FALLBACK_ROOM_IMG, 'detail'); document.getElementById('lightboxCounter').textContent = `${currentDetailImgIdx + 1} / ${currentDetailRoom.images.length || 1}`; document.getElementById('lightboxModal').classList.remove('hidden'); }
+function stepLightbox(d) { stepDetailImage(d); openLightbox(currentDetailImgIdx); }
+function closeLightbox() { document.getElementById('lightboxModal').classList.add('hidden'); }
+function copyCurrentRoomLink() { if (currentDetailRoom) { copyText(getRoomShareUrl(currentDetailRoom.code)); showToast('Đã sao chép link phòng!'); } }
+function contactCurrentRoom(ch) { const r = currentDetailRoom; if (!r) return; const msg = `Chào bạn, mình hỏi phòng mã ${r.code} - ${r.publicAddress}, ${r.district} (${formatPrice(r.price)}). Link: ${getRoomShareUrl(r.code)}`; recordContactAction(ch, r); if (ch === 'messenger') safeOpenUrl(`${normalizeMessengerUrl(contactConfig.messengerUrl)}?text=${encodeURIComponent(msg)}`); else { copyText(msg); showToast(`Đã copy mã ${r.code} — Dán vào Zalo!`); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); } }
+function openFloatingZalo() { if (currentDetailRoom) return contactCurrentRoom('zalo'); recordContactAction('zalo', null, 'Nút nổi Zalo'); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); }
+function openFloatingMessenger() { if (currentDetailRoom) return contactCurrentRoom('messenger'); recordContactAction('messenger', null, 'Nút nổi Messenger'); safeOpenUrl(normalizeMessengerUrl(contactConfig.messengerUrl)); }
+function openNeedRoomModal() { document.getElementById('needRoomModal').classList.remove('hidden'); }
+function closeNeedRoomModal() { document.getElementById('needRoomModal').classList.add('hidden'); }
+async function submitNeedRoomForm(e) { e.preventDefault(); const now = Date.now(); if (now - lastLeadSubmitAt < 30000) return showToast('Vui lòng chờ 30 giây!', 'error'); const name = document.getElementById('leadName').value.trim().slice(0, 80), phone = document.getElementById('leadPhone').value.replace(/\D/g, ''), district = document.getElementById('leadDistrict').value, budget = document.getElementById('leadBudget').value, note = document.getElementById('leadNote').value.trim().slice(0, 350); if (!/^0\d{8,10}$/.test(phone)) return showToast('SĐT không hợp lệ!', 'error'); if (isSupabaseMode && supabaseClient) { const { error } = await supabaseClient.from('leads').insert({ id: `ld_${now}_${Math.random().toString(36).slice(2, 6)}`, name, phone, district, budget, note, status: 'new' }); if (error) return showToast('Lỗi gửi yêu cầu!', 'error'); } else { const ls = loadFromStorage(STORAGE_KEYS.leads, []); ls.unshift({ id: 'l_' + now, name, phone, district, budget, note, status: 'new', createdAt: now }); saveToStorage(STORAGE_KEYS.leads, ls); } lastLeadSubmitAt = now; notifyWorkerServer({ type: 'lead', name, phone, district, budget, note }); e.target.reset(); closeNeedRoomModal(); showToast('Đã gửi yêu cầu!'); }
+async function initApp() { savedIds = loadFromStorage(STORAGE_KEYS.saved, []); const sbUrl = (PROD_CONFIG.supabaseUrl || '').trim(), sbKey = (PROD_CONFIG.supabaseKey || '').trim(); const cached = loadFromStorage(STORAGE_KEYS.publicCache, null); if (cached && Array.isArray(cached.rooms) && cached.rooms.length) { rooms = cached.rooms.map(toPublicRoom); if (cached.contact) contactConfig = { ...contactConfig, ...cached.contact }; if (cached.watermark) watermarkConfig = { ...watermarkConfig, ...cached.watermark }; applyFilters(); } if (isValidSupabaseUrl(sbUrl) && sbKey && window.supabase) { supabaseClient = window.supabase.createClient(sbUrl, sbKey); isSupabaseMode = true; let loaded = false; try { const res = await fetch('/api/public-data', { cache: 'default' }); if (res.ok) { const d = await res.json(); if (d.ok) { rooms = (d.rooms || []).map(toPublicRoom); (d.settings || []).forEach(s => { if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value }; if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value }; }); loaded = true; } } } catch {} if (!loaded) { try { const [{ data: rData }, { data: sData }] = await Promise.all([supabaseClient.from('rooms_public').select('id,code,title,district,public_address,price,area,type,available_count,active,lat,lng,images,video_url,fees,elevator,balcony,no_owner,pet,ev,furniture,description,created_at').eq('active', true).order('created_at', { ascending: false }).limit(1000), supabaseClient.from('app_settings').select('key,value').in('key', ['contact', 'watermark'])]); if (Array.isArray(rData)) { rooms = rData.map(toPublicRoom); loaded = true; } if (Array.isArray(sData)) sData.forEach(s => { if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value }; if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value }; }); } catch {} } if (loaded) saveToStorage(STORAGE_KEYS.publicCache, { rooms, contact: contactConfig, watermark: watermarkConfig, ts: Date.now() }); } else { const st = loadFromStorage(STORAGE_KEYS.rooms, null); rooms = Array.isArray(st) ? st.map(toPublicRoom) : PUBLIC_FALLBACK_ROOMS.map(toPublicRoom); watermarkConfig = { ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) }; contactConfig = { ...contactConfig, ...loadFromStorage(STORAGE_KEYS.contact, {}) }; } applyFilters(); const code = new URLSearchParams(window.location.search).get('phong'); if (code) { const t = rooms.find(r => r.code.toUpperCase() === code.trim().toUpperCase()); if (t) setTimeout(() => openDetailModal(t.id), 200); } }
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
