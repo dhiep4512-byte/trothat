@@ -34,7 +34,6 @@ Chỉ cần làm lần lượt đúng **5 bước** dưới đây (tất cả đ
    * Nhập **Email** và **Password** của riêng bạn → tick chọn **Auto Confirm User** → bấm **Create user**.
    * Quay lại **SQL Editor** → **New query** → dán đoạn mã sau:
 
-     ```sql
      grant usage on schema public to anon, authenticated;
      grant select on public.admin_users to authenticated;
 
@@ -66,7 +65,6 @@ Chỉ cần làm lần lượt đúng **5 bước** dưới đây (tất cả đ
      grant select on public.rooms_public, public.app_settings to anon;
      grant insert on public.leads, public.contact_logs to anon;
      grant execute on function public.increment_room_view(text), public.increment_room_contact(text) to anon, authenticated;
-     ```
    * Bấm **Run** → thấy `Success` là bạn đã có quyền Admin tối cao!
 5. Lấy 2 chìa khóa kết nối:
    * Nhìn menu bên trái dưới cùng → bấm **Project Settings** (biểu tượng bánh răng) → chọn **API** (hoặc **API Keys**).
