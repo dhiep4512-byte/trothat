@@ -47,6 +47,25 @@ Chỉ cần làm lần lượt đúng **5 bước** dưới đây (tất cả đ
      insert into public.admin_users (user_id, note)
      select id, 'Chủ kho' from auth.users
      on conflict (user_id) do nothing;
+
+     grant usage on schema public to anon, authenticated;
+
+     -- Quyền cho Admin (authenticated) - vẫn bị khóa chặt bởi RLS chỉ cho đúng Admin thao tác
+     grant select, insert, update, delete on
+       public.rooms_public,
+       public.rooms_private,
+       public.room_stats,
+       public.leads,
+       public.contact_logs,
+       public.app_settings
+     to authenticated;
+
+     grant select on public.admin_users to authenticated;
+
+     -- Quyền cho khách xem web (anon) - chỉ đọc phòng công khai, gửi form & log
+     grant select on public.rooms_public, public.app_settings to anon;
+     grant insert on public.leads, public.contact_logs to anon;
+     grant execute on function public.increment_room_view(text), public.increment_room_contact(text) to anon, authenticated;
      ```
    * Bấm **Run** → thấy `Success` là bạn đã có quyền Admin tối cao!
 5. Lấy 2 chìa khóa kết nối:
