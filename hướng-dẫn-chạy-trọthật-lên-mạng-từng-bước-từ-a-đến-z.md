@@ -32,12 +32,21 @@ Chỉ cần làm lần lượt đúng **5 bước** dưới đây (tất cả đ
 4. Tạo tài khoản Admin để đăng nhập `admin.html`:
    * Nhìn menu bên trái → bấm **Authentication** → **Users** → bấm **Add user** → **Create new user**.
    * Nhập **Email** và **Password** của riêng bạn → tick chọn **Auto Confirm User** → bấm **Create user**.
-   * Ngay trong bảng Users vừa tạo, copy dãy **User UID** (ví dụ: `8a1b2c3d-...`).
-   * Quay lại **SQL Editor** → **New query** → dán dòng sau (thay `DÁN-UID-CỦA-BẠN` bằng UID vừa copy):
+   * Quay lại **SQL Editor** → **New query** → dán đoạn mã sau:
 
      ```sql
+     grant usage on schema public to anon, authenticated;
+     grant select on public.admin_users to authenticated;
+
+     alter table public.admin_users enable row level security;
+     drop policy if exists "admin_users_read_self" on public.admin_users;
+     create policy "admin_users_read_self" on public.admin_users
+         for select to authenticated
+         using (auth.uid() = user_id);
+
      insert into public.admin_users (user_id, note)
-     values ('DÁN-UID-CỦA-BẠN', 'Chủ kho');
+     select id, 'Chủ kho' from auth.users
+     on conflict (user_id) do nothing;
      ```
    * Bấm **Run** → thấy `Success` là bạn đã có quyền Admin tối cao!
 5. Lấy 2 chìa khóa kết nối:
