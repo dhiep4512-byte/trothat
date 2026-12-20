@@ -1143,6 +1143,8 @@ let pickerMarker = null;
 let formImages = [];
 let dragFormImgIdx = null;
 let geocodeTimer = null;
+let geocodeReqSeq = 0;
+let geocodeAbortCtrl = null;
 let adminSearchTimer = null;
 let confirmModalAction = null;
 let previewRoomData = null;
@@ -2052,6 +2054,7 @@ function openRoomForm(id = null) {
         : 'Đang tắt đóng dấu Logo';
     document.getElementById('geocodeStatusText').textContent = '';
 
+    cancelPendingGeocode();
     const [dLat, dLng] = DISTRICT_COORDS[document.getElementById('fDistrict').value] || [21.0285, 105.8150];
     const lat = r ? r.lat : dLat, lng = r ? r.lng : dLng;
     document.getElementById('fLat').value = Number(lat).toFixed(6);
@@ -2059,22 +2062,41 @@ function openRoomForm(id = null) {
 
     document.getElementById('roomFormModal').classList.remove('hidden');
     setTimeout(() => {
+        const curLat = parseFloat(document.getElementById('fLat').value) || lat;
+        const curLng = parseFloat(document.getElementById('fLng').value) || lng;
         if (!pickerMap) {
-            pickerMap = L.map('pickerMap').setView([lat, lng], 15);
+            pickerMap = L.map('pickerMap').setView([curLat, curLng], 15);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(pickerMap);
-            pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
+            pickerMarker = L.marker([curLat, curLng], { draggable: true }).addTo(pickerMap);
             pickerMarker.on('dragend', () => {
+                cancelPendingGeocode();
                 const p = pickerMarker.getLatLng();
                 document.getElementById('fLat').value = p.lat.toFixed(6);
                 document.getElementById('fLng').value = p.lng.toFixed(6);
+                document.getElementById('geocodeStatusText').textContent = '✓ Đã chỉnh ghim thủ công';
             });
-            pickerMap.on('click', (ev) => setPickerPosition(ev.latlng.lat, ev.latlng.lng));
+            pickerMap.on('click', (ev) => {
+                cancelPendingGeocode();
+                setPickerPosition(ev.latlng.lat, ev.latlng.lng);
+                document.getElementById('geocodeStatusText').textContent = '✓ Đã chọn ghim thủ công';
+            });
         }
-        setPickerPosition(lat, lng, 15);
+        setPickerPosition(curLat, curLng, 15);
         pickerMap.invalidateSize();
     }, 150);
 }
-function closeRoomForm() { document.getElementById('roomFormModal').classList.add('hidden'); }
+function closeRoomForm() {
+    cancelPendingGeocode();
+    document.getElementById('roomFormModal').classList.add('hidden');
+}
+function cancelPendingGeocode() {
+    clearTimeout(geocodeTimer);
+    geocodeReqSeq++;
+    if (geocodeAbortCtrl) {
+        try { geocodeAbortCtrl.abort(); } catch {}
+        geocodeAbortCtrl = null;
+    }
+}
 function setPickerPosition(lat, lng, zoom) {
     document.getElementById('fLat').value = Number(lat).toFixed(6);
     document.getElementById('fLng').value = Number(lng).toFixed(6);
@@ -2082,6 +2104,153 @@ function setPickerPosition(lat, lng, zoom) {
         pickerMarker.setLatLng([lat, lng]);
         pickerMap.setView([lat, lng], zoom || pickerMap.getZoom());
     }
+}
+const DISTRICT_MAX_KM = {
+    'Bắc Từ Liêm': 10, 'Nam Từ Liêm': 10, 'Hà Đông': 10, 'Long Biên': 10, 'Hoàng Mai': 10,
+    'Tây Hồ': 7.5, 'Cầu Giấy': 6.5, 'Thanh Xuân': 6.5, 'Đống Đa': 6.5, 'Ba Đình': 6.5,
+    'Hai Bà Trưng': 6.5, 'Hoàn Kiếm': 5.5
+};
+const GEO_STOP_WORDS = new Set([
+    'so', 'nha', 'ngo', 'ngach', 'hem', 'kiet', 'duong', 'pho', 'phuong', 'quan',
+    'thanh', 'ha', 'noi', 'viet', 'nam', 'toa', 'tang', 'phong', 'ccmn', 'chung',
+    'cu', 'khu', 'vuc', 'gan', 'canh', 'doi', 'dien', 'sau', 'mat', 'p', 'q', 'd'
+]);
+function normalizeViGeo(str) {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/đ/g, 'd')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+}
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function stripGeoNotes(str) {
+    return String(str || '')
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/(?:^|[\s,])(?:gần|cạnh|cách|đối\s+diện|sau|sát)\s+.*$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+function stripHouseAndSubAlley(str) {
+    return stripGeoNotes(str)
+        .replace(/(?:^|[\s,])(?:số\s+nhà|số|nhà|tòa|chung\s+cư|ccmn|phòng|tầng)\s*[0-9a-zA-Z\/-]+/gi, ' ')
+        .replace(/(?:^|[\s,])(?:ngách|hẻm|kiệt)\s*\d+[0-9a-zA-Z\/-]*/gi, ' ')
+        .replace(/\s*,\s*,+/g, ',')
+        .replace(/^[\s,]+|[\s,]+$/g, '')
+        .trim();
+}
+function stripAlleyPrefix(str) {
+    return stripHouseAndSubAlley(str)
+        .replace(/(?:^|[\s,])ngõ\s*\d+[0-9a-zA-Z\/-]*/gi, ' ')
+        .replace(/\s*,\s*,+/g, ',')
+        .replace(/^[\s,]+|[\s,]+$/g, '')
+        .trim();
+}
+function extractGeoTokens(str, excludeDist) {
+    const norm = normalizeViGeo(stripGeoNotes(str));
+    const distSet = new Set(excludeDist ? normalizeViGeo(excludeDist).split(' ').filter(Boolean) : []);
+    const out = [];
+    const seen = new Set();
+    for (const w of norm.split(' ')) {
+        if (!w || /^\d+$/.test(w) || GEO_STOP_WORDS.has(w) || distSet.has(w) || seen.has(w)) continue;
+        seen.add(w);
+        out.push(w);
+    }
+    return out;
+}
+function extractPrimaryAlleyNums(str) {
+    const norm = normalizeViGeo(stripGeoNotes(str));
+    const out = [];
+    const seen = new Set();
+    const re = /\b(?:ngo|so)\s+(\d+)/g;
+    let m;
+    while ((m = re.exec(norm)) !== null) {
+        if (!seen.has(m[1])) { seen.add(m[1]); out.push(m[1]); }
+    }
+    return out;
+}
+function appendHanoiContext(q, dist) {
+    const cleaned = String(q || '').replace(/^[\s,]+|[\s,]+$/g, '');
+    if (!cleaned) return '';
+    const nq = normalizeViGeo(cleaned);
+    const nd = normalizeViGeo(dist);
+    let out = cleaned;
+    if (nd && !nq.includes(nd)) out += `, ${dist}`;
+    if (!nq.includes('ha noi')) out += ', Hà Nội';
+    out += ', Việt Nam';
+    return out;
+}
+function buildGeocodeQueries(pub, priv, dist) {
+    const privStreetTokens = extractGeoTokens(priv, '');
+    const rawList = [];
+    if (priv && privStreetTokens.length > 0) rawList.push(priv);
+    if (pub) rawList.push(pub);
+
+    const queries = [];
+    const seen = new Set();
+    const pushQ = (s) => {
+        const full = appendHanoiContext(s, dist);
+        const key = normalizeViGeo(full);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        queries.push(full);
+    };
+
+    for (const raw of rawList) {
+        const noNotes = stripGeoNotes(raw);
+        const s1 = stripHouseAndSubAlley(raw);
+        const s2 = stripAlleyPrefix(raw);
+        pushQ(noNotes || raw);
+        if (s1 && s1 !== noNotes) pushQ(s1);
+        const mAlley = s1.match(/ngõ\s+(\d+)[\/0-9a-zA-Z-]*\s+(.+)/i);
+        if (mAlley) pushQ(`${mAlley[1]} ${mAlley[2]}`);
+        if (s2 && s2 !== s1) pushQ(s2);
+    }
+    return queries.slice(0, 5);
+}
+function scoreGeocodeCandidate(cand, meta) {
+    const km = haversineKm(cand.lat, cand.lng, meta.dLat, meta.dLng);
+    if (!isFinite(km) || km > meta.maxKm) return null;
+    if (cand.tier <= 0) return null;
+
+    const candNorm = normalizeViGeo(`${cand.addr || ''} ${cand.street || ''}`);
+    if (cand.tier === 1) {
+        const bareDistricts = [
+            `${meta.distNorm} ha noi`,
+            `${meta.distNorm} hanoi`,
+            'tu liem ha noi',
+            'ha noi'
+        ];
+        if (bareDistricts.includes(candNorm)) return null;
+    }
+
+    const tokens = meta.streetTokens.length ? meta.streetTokens : meta.allTokens;
+    let matched = 0;
+    for (const tk of tokens) {
+        if (new RegExp(`(?:^|\\s)${tk}(?:\\s|$)`).test(candNorm)) matched++;
+    }
+    const ratio = tokens.length ? (matched / tokens.length) : 1;
+    if (tokens.length >= 2 && ratio < 0.5) return null;
+    if (tokens.length === 1 && matched === 0) return null;
+
+    let alleyBonus = 0;
+    for (let i = 0; i < meta.alleyNums.length; i++) {
+        const num = meta.alleyNums[i];
+        if (new RegExp(`(?:^|\\s)${num}(?:\\s|$)`).test(candNorm)) {
+            alleyBonus = i === 0 ? 45 : 25;
+            break;
+        }
+    }
+
+    const total = cand.tier * 100 + ratio * 60 + alleyBonus + (cand.providerScore || 0) * 0.25 - km * 2;
+    return { ...cand, km, total };
 }
 function scheduleAutoGeocode() {
     clearTimeout(geocodeTimer);
@@ -2093,45 +2262,110 @@ async function autoGeocodeAddress(manual) {
     const dist = document.getElementById('fDistrict').value;
     const status = document.getElementById('geocodeStatusText');
     const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
+    cancelPendingGeocode();
     if (!pub && !priv) {
         setPickerPosition(dLat, dLng, 14);
+        status.textContent = '';
         return;
     }
-    status.textContent = 'Đang tìm ghim...';
-    const cleanStreet = (s) => s
-        .replace(/(?:số|nhà|tòa|chung cư|ccmn)\s*[\w\/-]+/gi, '')
-        .replace(/(?:ngõ|ngách|hẻm|kiệt)\s*\d+[\w\/-]*/gi, '')
-        .replace(/\b(?:đường|phố|p\.|q\.|quận|phường)\b/gi, '')
-        .replace(/[,]+/g, ' ')
-        .trim();
-    const rawList = [priv, pub].filter(Boolean);
-    const queries = [];
-    for (const raw of rawList) {
-        queries.push(`${raw}, ${dist}, Hà Nội, Việt Nam`);
-        const cleaned = cleanStreet(raw);
-        if (cleaned && cleaned !== raw) queries.push(`${cleaned}, ${dist}, Hà Nội, Việt Nam`);
-    }
-    const seen = new Set();
+
+    const reqId = ++geocodeReqSeq;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    geocodeAbortCtrl = ctrl;
+    status.textContent = 'Đang tìm ghim chính xác...';
+
+    const queries = buildGeocodeQueries(pub, priv, dist);
+    const combinedRaw = `${pub} ${priv}`.trim();
+    const meta = {
+        dLat, dLng,
+        maxKm: DISTRICT_MAX_KM[dist] || 8,
+        distNorm: normalizeViGeo(dist),
+        streetTokens: extractGeoTokens(combinedRaw, dist),
+        allTokens: extractGeoTokens(combinedRaw, ''),
+        alleyNums: extractPrimaryAlleyNums(combinedRaw)
+    };
+
+    let best = null;
+    const consider = (rawCand) => {
+        const scored = scoreGeocodeCandidate(rawCand, meta);
+        if (scored && (!best || scored.total > best.total)) best = scored;
+    };
+
     for (const q of queries) {
-        const key = q.toLowerCase();
-        if (seen.has(key) || !q.replace(/,/g, '').trim()) continue;
-        seen.add(key);
+        if (reqId !== geocodeReqSeq) return;
         try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&viewbox=105.65,21.18,105.98,20.88&bounded=1&q=${encodeURIComponent(q)}`);
+            const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(q)}&countryCode=VNM&location=${dLng},${dLat}&searchExtent=105.65,20.88,105.98,21.18&maxLocations=5&outFields=Match_addr,Addr_type,StName,District,City&f=json`;
+            const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+            if (!res.ok) continue;
             const data = await res.json();
-            if (data && data[0]) {
-                const lat = parseFloat(data[0].lat);
-                const lon = parseFloat(data[0].lon);
-                if (Math.abs(lat - dLat) <= 0.12 && Math.abs(lon - dLng) <= 0.12) {
-                    setPickerPosition(lat, lon, 16);
-                    status.textContent = '✓ Đã tự ghim đúng khu vực';
-                    return;
-                }
+            const cands = Array.isArray(data && data.candidates) ? data.candidates : [];
+            for (const c of cands) {
+                const at = c.attributes && c.attributes.Addr_type;
+                let tier = 0;
+                if (['PointAddress', 'Subaddress', 'StreetAddress', 'StreetInt'].includes(at)) tier = 3;
+                else if (['StreetName', 'POI'].includes(at)) tier = 2;
+                else if (['Neighborhood', 'Locality'].includes(at)) tier = 1;
+                consider({
+                    lat: Number(c.location && c.location.y),
+                    lng: Number(c.location && c.location.x),
+                    tier,
+                    addr: c.address || (c.attributes && c.attributes.Match_addr) || '',
+                    street: (c.attributes && c.attributes.StName) || '',
+                    providerScore: Number(c.score) || 0
+                });
             }
-        } catch {}
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+        if (best && best.tier >= 2 && best.total >= 285) break;
     }
+
+    if (!best || best.tier < 2) {
+        for (const q of queries.slice(0, 2)) {
+            if (reqId !== geocodeReqSeq) return;
+            try {
+                const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=vn&viewbox=105.65,21.18,105.98,20.88&bounded=1&q=${encodeURIComponent(q)}`;
+                const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+                if (!res.ok) continue;
+                const data = await res.json();
+                for (const item of (Array.isArray(data) ? data : [])) {
+                    const at = item.addresstype || item.type || '';
+                    const a = item.address || {};
+                    let tier = 0;
+                    if (a.house_number || ['house', 'building'].includes(at)) tier = 3;
+                    else if (['road', 'residential', 'footway', 'pedestrian', 'service', 'amenity', 'shop', 'office', 'tourism'].includes(at)) tier = 2;
+                    else if (['quarter', 'neighbourhood', 'suburb', 'village', 'hamlet'].includes(at)) tier = 1;
+                    consider({
+                        lat: parseFloat(item.lat),
+                        lng: parseFloat(item.lon),
+                        tier,
+                        addr: item.display_name || '',
+                        street: a.road || a.pedestrian || '',
+                        providerScore: 70
+                    });
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+            if (best && best.tier >= 2) break;
+        }
+    }
+
+    if (reqId !== geocodeReqSeq) return;
+    if (geocodeAbortCtrl === ctrl) geocodeAbortCtrl = null;
+
+    if (best) {
+        const zoom = best.tier >= 3 ? 17 : (best.tier === 2 ? 16 : 15);
+        setPickerPosition(best.lat, best.lng, zoom);
+        const shortAddr = String(best.addr || '').split(',').slice(0, 2).join(',').trim();
+        status.textContent = best.tier >= 2
+            ? `✓ Đã ghim: ${shortAddr || 'đúng khu vực'}`
+            : `✓ Ghim gần đúng: ${shortAddr || dist} — kéo ghim nếu cần`;
+        return;
+    }
+
     setPickerPosition(dLat, dLng, 14);
-    status.textContent = manual ? 'Ghim tạm trung tâm quận — bạn kéo ghim cho chuẩn nhé' : '';
+    status.textContent = 'Ghim tạm trung tâm quận — bạn kéo ghim cho chuẩn nhé';
 }
 
 /* Nén ảnh WebP + Đóng dấu Logo cứng + Đẩy Cloudinary (nếu cấu hình) */
