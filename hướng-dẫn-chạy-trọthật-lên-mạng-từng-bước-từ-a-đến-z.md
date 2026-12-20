@@ -121,15 +121,32 @@ Chỉ cần làm lần lượt đúng **5 bước** dưới đây (tất cả đ
 
 ---
 
-## BƯỚC 5: Bật báo khách về Telegram & Cache chịu tải cao (\~2 phút)
+## BƯỚC 5: Bật Chống Quét Dữ Liệu (Turnstile CAPTCHA), Khóa Supabase & Telegram (\~3 phút)
 
-1. Trong Cloudflare Pages vừa tạo → bấm vào **Settings** → chọn **Variables and Secrets** → bấm **Add**.
-2. Thêm lần lượt **4 biến** dưới đây:
-   * `SUPABASE_URL` → dán Project URL Supabase *(bật cache chịu tải hàng nghìn khách)*
-   * `SUPABASE_PUBLISHABLE_KEY` → dán Publishable Key Supabase
-   * `TELEGRAM_BOT_TOKEN` → dán Token bot từ `@BotFather` *(nên chọn **Encrypt / Secret**)*
-   * `TELEGRAM_CHAT_ID` → dán dãy số ID từ `@userinfobot` *(nên chọn **Encrypt / Secret**)*
-3. Sau khi bấm **Save**, vào tab **Deployments** → bấm dấu `...` ở bản mới nhất → chọn **Retry deployment** (để Worker nhận 4 biến vừa thêm).
+### 5.1. Tạo khóa Cloudflare Turnstile CAPTCHA miễn phí (0đ)
+
+1. Trong bảng điều khiển **https://dash.cloudflare.com**, nhìn menu bên trái → chọn **Turnstile** → bấm **Add widget**.
+2. Đặt tên: `trothat-anti-scrape`.
+3. Ở mục **Add Hostnames**, thêm tên miền của bạn (ví dụ `trothat-hn.pages.dev` và tên miền riêng nếu có).
+4. **Widget Mode:** Chọn **Managed** (tự động nhận diện người thật trong 1 giây, chặn bot & tool quét dữ liệu).
+5. Bấm **Create** → copy 2 mã:
+   * **Site Key** → dùng cho `TURNSTILE_SITE_KEY`
+   * **Secret Key** → dùng cho `TURNSTILE_SECRET_KEY`
+
+### 5.2. Thêm biến môi trường bảo mật trong Cloudflare Pages
+
+1. Trong Cloudflare Pages dự án của bạn → bấm **Settings** → **Variables and Secrets** → bấm **Add**.
+2. Thêm đầy đủ các biến dưới đây (nên chọn **Encrypt / Secret** cho các khóa bí mật):
+   * `SUPABASE_URL` → dán Project URL Supabase
+   * `SUPABASE_PUBLISHABLE_KEY` → dán Publishable Key Supabase *(dùng xác thực Admin JWT)*
+   * `SUPABASE_SERVICE_ROLE_KEY` → dán **service_role / secret key** từ Supabase → Settings → API *(CHỈ đặt trong Cloudflare Worker Secret, tuyệt đối không dán vào HTML! Giúp Worker đọc/ghi sau khi khóa chặt quyền `anon` trên Supabase)*
+   * `TURNSTILE_SITE_KEY` → dán Site Key từ Bước 5.1 *(bật lớp xác minh CAPTCHA cho trang xem phòng, form Nhờ tìm phòng & trang đăng nhập Admin)*
+   * `TURNSTILE_SECRET_KEY` → dán Secret Key từ Bước 5.1 *(Secret)*
+   * `SESSION_SECRET` → tự nhập 1 chuỗi ngẫu nhiên dài ≥ 32 ký tự *(Secret — dùng ký cookie phiên xác minh chống giả mạo)*
+   * `TELEGRAM_BOT_TOKEN` → dán Token bot từ `@BotFather` *(Secret)*
+   * `TELEGRAM_CHAT_ID` → dán dãy số ID từ `@userinfobot` *(Secret)*
+3. Sau khi bấm **Save**, vào tab **Deployments** → bấm dấu `...` ở bản mới nhất → chọn **Retry deployment** (để Worker nhận toàn bộ biến vừa thêm).
+4. **Khóa chặt Supabase chống gọi API trực tiếp:** Sau khi web chạy ổn với `SUPABASE_SERVICE_ROLE_KEY`, chạy lại toàn bộ file `Thiết lập Database & Khóa bảo mật RLS Supabase - TrọThật.sql` trong Supabase SQL Editor để thu hồi hoàn toàn quyền `anon`. Từ lúc này, bot/scraper không thể gọi thẳng Supabase REST API để quét dữ liệu phòng nữa!
 
 ---
 

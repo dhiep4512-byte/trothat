@@ -28,7 +28,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
-    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+    <script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -84,6 +84,8 @@
         .wm-tiled { position: absolute; inset: -30%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 28px; transform: rotate(-24deg); pointer-events: none; }
         .wm-tiled span { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65); text-shadow: 0 1px 3px rgba(0,0,0,0.55); white-space: nowrap; }
         .room-card { content-visibility: auto; contain-intrinsic-size: 360px; }
+        .room-card img, #detailMainImg, #lightboxImg { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+        .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -290,16 +292,37 @@
                     <div><label class="block text-xs font-bold text-slate-700 mb-1">Quận muốn ở</label><select id="leadDistrict" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Cầu Giấy">Cầu Giấy</option><option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option><option value="Thanh Xuân">Thanh Xuân</option><option value="Đống Đa">Đống Đa</option><option value="Ba Đình">Ba Đình</option><option value="Hai Bà Trưng">Hai Bà Trưng</option><option value="Hoàng Mai">Hoàng Mai</option><option value="Hà Đông">Hà Đông</option><option value="Tây Hồ">Tây Hồ</option><option value="Long Biên">Long Biên</option><option value="Hoàn Kiếm">Hoàn Kiếm</option></select></div>
                     <div><label class="block text-xs font-bold text-slate-700 mb-1">Ngân sách</label><select id="leadBudget" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Dưới 3.5 triệu">Dưới 3.5 triệu</option><option value="3.5 - 5 triệu" selected>3.5 - 5 triệu</option><option value="5 - 7 triệu">5 - 7 triệu</option><option value="Trên 7 triệu">Trên 7 triệu</option></select></div>
                 </div>
+                <div class="hp-field" aria-hidden="true"><label for="leadWebsite">Website</label><input id="leadWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
                 <div><label class="block text-xs font-bold text-slate-700 mb-1">Yêu cầu thêm</label><textarea id="leadNote" maxlength="350" rows="2" placeholder="VD: Cần ban công thoáng, có 1 xe máy điện..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-600 outline-none"></textarea></div>
+                <div id="leadTurnstileWrap" class="hidden flex flex-col items-center gap-1 pt-1">
+                    <div id="leadTurnstileBox"></div>
+                    <p id="leadCaptchaHint" class="text-[11px] text-slate-500">Xác minh an toàn chống spam trước khi gửi</p>
+                </div>
                 <button id="leadSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-bold shadow-md transition">Gửi yêu cầu tìm phòng</button>
             </form>
         </div>
     </div>
 
+    <div id="captchaGateModal" class="hidden fixed inset-0 z-[1300] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-halved text-lg"></i></div>
+                <div>
+                    <h3 class="font-extrabold text-base">Xác minh bảo mật TrọThật</h3>
+                    <p class="text-xs text-brand-100">Xác nhận bạn là người thật để xem danh sách phòng trống</p>
+                </div>
+            </div>
+            <div class="p-6 flex flex-col items-center text-center gap-4">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Hệ thống đang bật lớp chống bot quét dữ liệu tự động. Vui lòng hoàn tất xác minh bên dưới (chỉ mất 1–2 giây).</p>
+                <div id="gateTurnstileBox" class="min-h-[66px] flex items-center justify-center"></div>
+                <div id="gateStatusMsg" class="text-xs font-semibold text-slate-500">Đang tải khung xác minh...</div>
+                <button id="gateRetryBtn" type="button" onclick="retryCaptchaGate()" class="hidden px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow transition">Tải lại mã xác minh</button>
+            </div>
+        </div>
+    </div>
+
 <script>
 const PROD_CONFIG = {
-    supabaseUrl: 'https://tskjhgbtbqajxkkoduuz.supabase.co',
-    supabaseKey: 'sb_publishable_5WMa_QbJDfXMageJ7D9tZg_14GbK-R7',
     zaloPhone: '0888596470',
     messengerUrl: 'https://m.me/trothat'
 };
@@ -310,7 +333,10 @@ function todayKey() { return new Date().toISOString().slice(0, 10); }
 const PUBLIC_FALLBACK_ROOMS = [
     { id: 'r1', code: 'TX325', title: 'Studio ban công rộng full nội thất mới 100%', district: 'Bắc Từ Liêm', publicAddress: 'Ngõ 105 Tân Xuân, Xuân Đỉnh', price: 3.8, area: 26, type: 'Studio', availableCount: 3, active: true, lat: 21.0738, lng: 105.7852, images: [SAMPLE_IMGS[0], SAMPLE_IMGS[1]], videoUrl: '', fees: { elec: '3.800đ/số', water: '30k/khối', internet: '100k/phòng', service: '150k/người' }, elevator: true, balcony: true, noOwner: true, pet: false, ev: true, furniture: 'Full nội thất, PCCC chuẩn', desc: 'Phòng mới tinh, khóa vân tay 2 lớp.', createdAt: daysAgoTs(2) }
 ];
-let supabaseClient = null, isSupabaseMode = false, rooms = [], savedIds = [];
+const isHttpHosted = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+let rooms = [], savedIds = [];
+let captchaConfig = { enabled: false, siteKey: '' };
+let gateWidgetId = null, leadWidgetId = null, leadCaptchaToken = '';
 let watermarkConfig = { enabled: true, logoDataUrl: '', text: 'TrọThật.vn', position: 'bottom-right', opacity: 0.75 };
 let contactConfig = { zaloPhone: PROD_CONFIG.zaloPhone, messengerUrl: PROD_CONFIG.messengerUrl };
 let quickChips = { elevator: false, balcony: false, noOwner: false, pet: false, ev: false };
@@ -329,13 +355,102 @@ function haversineKm(a, b, c, d) { const R = 6371, x = (c - a) * Math.PI / 180, 
 function showToast(msg, type = 'success') { const w = document.getElementById('toastContainer'), el = document.createElement('div'); const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-brand-700'; el.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 pointer-events-auto`; el.textContent = msg; w.appendChild(el); setTimeout(() => el.remove(), 2800); }
 function copyText(t) { return navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve(); }
 function normalizeMessengerUrl(raw) { let s = String(raw || '').trim(); if (!s) return 'https://m.me/trothat'; if (/^https?:\/\//i.test(s)) { try { const u = new URL(s), h = u.hostname.toLowerCase(); if (h === 'm.me' || h === 'www.m.me') return 'https://m.me/' + encodeURIComponent(u.pathname.replace(/^\/+/, '').split('/')[0] || 'trothat'); if (h === 'facebook.com' || h === 'www.facebook.com' || h === 'm.facebook.com') { const id = u.searchParams.get('id'); if (u.pathname.includes('profile.php') && id) return 'https://m.me/' + id; const slug = u.pathname.replace(/^\/+/, '').split('/')[0]; if (slug) return 'https://m.me/' + encodeURIComponent(slug); } } catch {} return 'https://m.me/trothat'; } return 'https://m.me/' + encodeURIComponent(s.replace(/^@/, '')); }
-function isValidSupabaseUrl(raw) { try { const u = new URL(String(raw || '').trim()); return u.protocol === 'https:' && (u.hostname.endsWith('.supabase.co') || u.hostname.endsWith('.supabase.in')); } catch { return false; } }
 function getRoomShareUrl(code) { return `${window.location.href.split('?')[0]}?phong=${encodeURIComponent(code)}`; }
 function toPublicRoom(r) { return { id: String(r.id || ''), code: String(r.code || ''), title: String(r.title || ''), district: String(r.district || ''), publicAddress: String(r.publicAddress || r.public_address || ''), price: Number(r.price) || 0, area: Number(r.area) || 25, type: String(r.type || 'Studio'), availableCount: Number(r.availableCount ?? r.available_count) || 1, active: Boolean(r.active), lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150, images: Array.isArray(r.images) ? r.images : [], videoUrl: String(r.videoUrl || r.video_url || ''), fees: r.fees || {}, elevator: Boolean(r.elevator), balcony: Boolean(r.balcony), noOwner: Boolean(r.noOwner ?? r.no_owner), pet: Boolean(r.pet), ev: Boolean(r.ev), furniture: String(r.furniture || ''), desc: String(r.desc || r.description || ''), createdAt: typeof r.createdAt === 'number' ? r.createdAt : (Date.parse(r.created_at) || 0) }; }
 function renderWatermarkOverlayHtml(cfg, isDataUrl) { if (!cfg || !cfg.enabled || isDataUrl || (!cfg.logoDataUrl && !cfg.text)) return ''; const op = Math.max(0.2, Math.min(1, Number(cfg.opacity) || 0.75)); if (cfg.position === 'tiled') return `<div class="wm-overlay" style="opacity:${op}"><div class="wm-tiled">${Array(8).fill(`<span>${escapeHtml(cfg.text || 'TrọThật.vn')}</span>`).join('')}</div></div>`; const pos = { 'bottom-right': 'items-end justify-end', 'bottom-left': 'items-end justify-start', 'top-right': 'items-start justify-end', 'center': 'items-center justify-center' }[cfg.position] || 'items-end justify-end'; const sl = sanitizeUrl(cfg.logoDataUrl, true); return `<div class="wm-overlay ${pos}" style="opacity:${op}"><div class="wm-badge">${sl ? `<img src="${escapeHtml(sl)}">` : ''}${cfg.text ? `<span>${escapeHtml(cfg.text)}</span>` : ''}</div></div>`; }
-function notifyWorkerServer(payload) { if (!isSupabaseMode && window.location.protocol !== 'https:') return; fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {}); }
-function recordRoomView(room) { try { if (sessionStorage.getItem('tr_viewed_' + room.id)) return; sessionStorage.setItem('tr_viewed_' + room.id, '1'); } catch {} if (isSupabaseMode && supabaseClient) { Promise.resolve(supabaseClient.rpc('increment_room_view', { p_room_id: room.id })).then(() => {}, () => {}); } }
-function recordContactAction(channel, room, customNote = '') { const now = Date.now(), roomCode = room ? room.code : 'Chung', address = room ? `${room.publicAddress}, ${room.district}` : (customNote || 'Liên hệ từ nút nổi'), price = room ? room.price : 0; if (isSupabaseMode && supabaseClient) { Promise.resolve(supabaseClient.from('contact_logs').insert({ id: `cl_${now}_${Math.random().toString(36).slice(2, 6)}`, channel, room_code: roomCode.slice(0, 40), address: address.slice(0, 200), price: Math.max(0, Math.min(1000, Number(price) || 0)) })).then(() => {}, () => {}); if (room) Promise.resolve(supabaseClient.rpc('increment_room_contact', { p_room_id: room.id })).then(() => {}, () => {}); } notifyWorkerServer({ type: 'contact', channel, roomCode, address, price }); }
+function waitForTurnstile(timeoutMs = 12000) {
+    if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve(window.turnstile);
+    return new Promise((resolve, reject) => {
+        const started = Date.now();
+        const iv = setInterval(() => {
+            if (window.turnstile && typeof window.turnstile.render === 'function') { clearInterval(iv); resolve(window.turnstile); }
+            else if (Date.now() - started > timeoutMs) { clearInterval(iv); reject(new Error('Turnstile timeout')); }
+        }, 120);
+    });
+}
+async function verifyGateToken(token) {
+    const msg = document.getElementById('gateStatusMsg'), retryBtn = document.getElementById('gateRetryBtn');
+    if (msg) { msg.textContent = 'Đang xác thực với máy chủ...'; msg.className = 'text-xs font-semibold text-brand-700'; }
+    try {
+        const res = await fetch('/api/verify-captcha', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ token })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+            if (msg) { msg.textContent = data.error || 'Xác minh thất bại, vui lòng thử lại.'; msg.className = 'text-xs font-semibold text-rose-600'; }
+            if (retryBtn) retryBtn.classList.remove('hidden');
+            return;
+        }
+        document.getElementById('captchaGateModal').classList.add('hidden');
+        document.body.style.overflow = '';
+        await fetchPublicDataFromServer();
+    } catch {
+        if (msg) { msg.textContent = 'Lỗi kết nối mạng, vui lòng thử lại.'; msg.className = 'text-xs font-semibold text-rose-600'; }
+        if (retryBtn) retryBtn.classList.remove('hidden');
+    }
+}
+async function showCaptchaGate(siteKey) {
+    if (!siteKey) return;
+    captchaConfig = { enabled: true, siteKey };
+    const modal = document.getElementById('captchaGateModal'), box = document.getElementById('gateTurnstileBox'), msg = document.getElementById('gateStatusMsg'), retryBtn = document.getElementById('gateRetryBtn');
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    retryBtn.classList.add('hidden');
+    msg.textContent = 'Đang tải khung xác minh...';
+    msg.className = 'text-xs font-semibold text-slate-500';
+    try {
+        const ts = await waitForTurnstile();
+        box.innerHTML = '';
+        gateWidgetId = ts.render(box, {
+            sitekey: siteKey,
+            theme: 'light',
+            language: 'vi',
+            callback: (tok) => verifyGateToken(tok),
+            'error-callback': () => { msg.textContent = 'Không thể xác minh tự động, bấm thử lại.'; msg.className = 'text-xs font-semibold text-rose-600'; retryBtn.classList.remove('hidden'); },
+            'expired-callback': () => { msg.textContent = 'Phiên xác minh hết hạn, vui lòng xác minh lại.'; msg.className = 'text-xs font-semibold text-amber-600'; retryBtn.classList.remove('hidden'); }
+        });
+        msg.textContent = 'Tick vào ô xác minh phía trên để tiếp tục.';
+    } catch {
+        msg.textContent = 'Không tải được Cloudflare Turnstile. Kiểm tra kết nối mạng hoặc tắt chặn quảng cáo.';
+        msg.className = 'text-xs font-semibold text-rose-600';
+        retryBtn.classList.remove('hidden');
+    }
+}
+function retryCaptchaGate() { showCaptchaGate(captchaConfig.siteKey); }
+async function renderLeadTurnstile() {
+    const wrap = document.getElementById('leadTurnstileWrap'), box = document.getElementById('leadTurnstileBox');
+    leadCaptchaToken = '';
+    if (!captchaConfig.enabled || !captchaConfig.siteKey) { wrap.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+    try {
+        const ts = await waitForTurnstile();
+        if (leadWidgetId !== null) { try { ts.remove(leadWidgetId); } catch {} leadWidgetId = null; }
+        box.innerHTML = '';
+        leadWidgetId = ts.render(box, {
+            sitekey: captchaConfig.siteKey,
+            theme: 'light',
+            language: 'vi',
+            callback: (tok) => { leadCaptchaToken = tok; },
+            'expired-callback': () => { leadCaptchaToken = ''; },
+            'error-callback': () => { leadCaptchaToken = ''; }
+        });
+    } catch {}
+}
+function recordRoomView(room) {
+    try { if (sessionStorage.getItem('tr_viewed_' + room.id)) return; sessionStorage.setItem('tr_viewed_' + room.id, '1'); } catch {}
+    if (isHttpHosted) {
+        fetch('/api/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ roomId: room.id }), keepalive: true }).catch(() => {});
+    }
+}
+function recordContactAction(channel, room, customNote = '') {
+    const roomCode = room ? room.code : 'Chung', address = room ? `${room.publicAddress}, ${room.district}` : (customNote || 'Liên hệ từ nút nổi'), price = room ? room.price : 0;
+    if (isHttpHosted) {
+        fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ channel, roomId: room ? room.id : '', roomCode, address, price }), keepalive: true }).catch(() => {});
+    }
+}
 function ensureLeafletLoaded() { if (window.L && typeof window.L.markerClusterGroup === 'function') return Promise.resolve(); if (leafletLoadPromise) return leafletLoadPromise; const css = (h) => new Promise(r => { if (document.querySelector(`link[href="${h}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); }); const js = (s) => new Promise((r, j) => { const el = document.createElement('script'); el.src = s; el.onload = r; el.onerror = j; document.head.appendChild(el); }); leafletLoadPromise = Promise.all([css('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'), css('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css'), css('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css'), js('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')]).then(() => js('https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js')).catch(e => { leafletLoadPromise = null; throw e; }); return leafletLoadPromise; }
 function getFilteredRooms() { const q = (document.getElementById('searchInput').value || '').trim().toLowerCase(), dist = document.getElementById('districtFilter').value, priceRange = document.getElementById('priceFilter').value, type = document.getElementById('typeFilter').value, sortBy = document.getElementById('sortFilter').value; let list = rooms.filter(r => { if (!r.active) return false; if (onlySavedMode && !savedIds.includes(r.id)) return false; if (dist && r.district !== dist) return false; if (type && r.type !== type) return false; if (priceRange) { const [min, max] = priceRange.split('-').map(Number); if (r.price < min || r.price > max) return false; } if (q && !`${r.code} ${r.title} ${r.publicAddress} ${r.district} ${r.desc || ''}`.toLowerCase().includes(q)) return false; for (const k in quickChips) if (quickChips[k] && !r[k]) return false; return true; }).map(r => ({ ...r, _distKm: userCoords ? haversineKm(userCoords.lat, userCoords.lng, r.lat, r.lng) : null })); if (sortBy === 'price_asc') list.sort((a, b) => a.price - b.price); else if (sortBy === 'price_desc') list.sort((a, b) => b.price - a.price); else if (sortBy === 'nearest' && userCoords) list.sort((a, b) => (a._distKm ?? 999) - (b._distKm ?? 999)); else list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); return list; }
 function debouncedApplyFilters() { const v = document.getElementById('searchInput').value; document.getElementById('clearSearchBtn').classList.toggle('hidden', !v); clearTimeout(filterTimer); filterTimer = setTimeout(() => { clientPage = 1; applyFilters(); }, 180); }
@@ -348,7 +463,7 @@ function toggleSaveRoom(id) { const i = savedIds.indexOf(id); if (i >= 0) savedI
 function updateDetailSaveBtn() { if (!currentDetailRoom) return; document.getElementById('detailSaveBtn').innerHTML = `<i class="${savedIds.includes(currentDetailRoom.id) ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart"></i>`; }
 function toggleSaveCurrentDetail() { if (currentDetailRoom) toggleSaveRoom(currentDetailRoom.id); }
 function sendSavedRoomsVia(ch) { const ls = rooms.filter(r => savedIds.includes(r.id) && r.active); if (!ls.length) return; const msg = 'Chào bạn, mình muốn hỏi các phòng đã lưu: ' + ls.map(r => `${r.code} (${r.publicAddress} - ${r.price}tr)`).join(', '); recordContactAction(ch, null, `Hỏi gộp ${ls.length} phòng`); if (ch === 'messenger') safeOpenUrl(`${normalizeMessengerUrl(contactConfig.messengerUrl)}?text=${encodeURIComponent(msg)}`); else { copyText(msg); showToast(`Đã copy ${ls.length} mã phòng!`); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); } }
-function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const sb = document.getElementById('savedCountBadge'); sb.textContent = savedIds.length; sb.classList.toggle('hidden', !savedIds.length); document.getElementById('savedNavBtn').classList.toggle('bg-rose-50', onlySavedMode); document.getElementById('savedNavBtn').classList.toggle('border-rose-300', onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${savedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const img = optimizeImageUrl((r.images && r.images[0]) ? r.images[0] : window.FALLBACK_ROOM_IMG, 'card'), sid = safeAttrId(r.id), sv = savedIds.includes(r.id); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border border-slate-200 hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, img.startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart text-sm"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-500 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-600 mr-1"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 flex justify-between text-[11px] font-semibold"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div></div></article>`; }).join(''); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-600 text-white' : 'border bg-white'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
+function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const sb = document.getElementById('savedCountBadge'); sb.textContent = savedIds.length; sb.classList.toggle('hidden', !savedIds.length); document.getElementById('savedNavBtn').classList.toggle('bg-rose-50', onlySavedMode); document.getElementById('savedNavBtn').classList.toggle('border-rose-300', onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${savedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const img = optimizeImageUrl((r.images && r.images[0]) ? r.images[0] : window.FALLBACK_ROOM_IMG, 'card'), sid = safeAttrId(r.id), sv = savedIds.includes(r.id); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border border-slate-200 hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" draggable="false" oncontextmenu="return false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, img.startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart text-sm"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-500 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-600 mr-1"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 flex justify-between text-[11px] font-semibold"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div></div></article>`; }).join(''); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-600 text-white' : 'border bg-white'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
 let mapAutoExpandTimer = null;
 function scheduleMapAutoExpand(retries = 6) {
     clearTimeout(mapAutoExpandTimer);
@@ -411,10 +526,115 @@ function copyCurrentRoomLink() { if (currentDetailRoom) { copyText(getRoomShareU
 function contactCurrentRoom(ch) { const r = currentDetailRoom; if (!r) return; const msg = `Chào bạn, mình hỏi phòng mã ${r.code} - ${r.publicAddress}, ${r.district} (${formatPrice(r.price)}). Link: ${getRoomShareUrl(r.code)}`; recordContactAction(ch, r); if (ch === 'messenger') safeOpenUrl(`${normalizeMessengerUrl(contactConfig.messengerUrl)}?text=${encodeURIComponent(msg)}`); else { copyText(msg); showToast(`Đã copy mã ${r.code} — Dán vào Zalo!`); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); } }
 function openFloatingZalo() { if (currentDetailRoom) return contactCurrentRoom('zalo'); recordContactAction('zalo', null, 'Nút nổi Zalo'); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); }
 function openFloatingMessenger() { if (currentDetailRoom) return contactCurrentRoom('messenger'); recordContactAction('messenger', null, 'Nút nổi Messenger'); safeOpenUrl(normalizeMessengerUrl(contactConfig.messengerUrl)); }
-function openNeedRoomModal() { document.getElementById('needRoomModal').classList.remove('hidden'); }
+function openNeedRoomModal() { document.getElementById('needRoomModal').classList.remove('hidden'); renderLeadTurnstile(); }
 function closeNeedRoomModal() { document.getElementById('needRoomModal').classList.add('hidden'); }
-async function submitNeedRoomForm(e) { e.preventDefault(); const now = Date.now(); if (now - lastLeadSubmitAt < 30000) return showToast('Vui lòng chờ 30 giây!', 'error'); const name = document.getElementById('leadName').value.trim().slice(0, 80), phone = document.getElementById('leadPhone').value.replace(/\D/g, ''), district = document.getElementById('leadDistrict').value, budget = document.getElementById('leadBudget').value, note = document.getElementById('leadNote').value.trim().slice(0, 350); if (!/^0\d{8,10}$/.test(phone)) return showToast('SĐT không hợp lệ!', 'error'); if (isSupabaseMode && supabaseClient) { const { error } = await supabaseClient.from('leads').insert({ id: `ld_${now}_${Math.random().toString(36).slice(2, 6)}`, name, phone, district, budget, note, status: 'new' }); if (error) return showToast('Lỗi gửi yêu cầu!', 'error'); } else { const ls = loadFromStorage(STORAGE_KEYS.leads, []); ls.unshift({ id: 'l_' + now, name, phone, district, budget, note, status: 'new', createdAt: now }); saveToStorage(STORAGE_KEYS.leads, ls); } lastLeadSubmitAt = now; notifyWorkerServer({ type: 'lead', name, phone, district, budget, note }); e.target.reset(); closeNeedRoomModal(); showToast('Đã gửi yêu cầu!'); }
-async function initApp() { savedIds = loadFromStorage(STORAGE_KEYS.saved, []); const sbUrl = (PROD_CONFIG.supabaseUrl || '').trim(), sbKey = (PROD_CONFIG.supabaseKey || '').trim(); const cached = loadFromStorage(STORAGE_KEYS.publicCache, null); if (cached && Array.isArray(cached.rooms) && cached.rooms.length) { rooms = cached.rooms.map(toPublicRoom); if (cached.contact) contactConfig = { ...contactConfig, ...cached.contact }; if (cached.watermark) watermarkConfig = { ...watermarkConfig, ...cached.watermark }; applyFilters(); } if (isValidSupabaseUrl(sbUrl) && sbKey && window.supabase) { supabaseClient = window.supabase.createClient(sbUrl, sbKey); isSupabaseMode = true; let loaded = false; try { const res = await fetch('/api/public-data', { cache: 'default' }); if (res.ok) { const d = await res.json(); if (d.ok) { rooms = (d.rooms || []).map(toPublicRoom); (d.settings || []).forEach(s => { if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value }; if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value }; }); loaded = true; } } } catch {} if (!loaded) { try { const [{ data: rData }, { data: sData }] = await Promise.all([supabaseClient.from('rooms_public').select('id,code,title,district,public_address,price,area,type,available_count,active,lat,lng,images,video_url,fees,elevator,balcony,no_owner,pet,ev,furniture,description,created_at').eq('active', true).order('created_at', { ascending: false }).limit(1000), supabaseClient.from('app_settings').select('key,value').in('key', ['contact', 'watermark'])]); if (Array.isArray(rData)) { rooms = rData.map(toPublicRoom); loaded = true; } if (Array.isArray(sData)) sData.forEach(s => { if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value }; if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value }; }); } catch {} } if (loaded) saveToStorage(STORAGE_KEYS.publicCache, { rooms, contact: contactConfig, watermark: watermarkConfig, ts: Date.now() }); } else { const st = loadFromStorage(STORAGE_KEYS.rooms, null); rooms = Array.isArray(st) ? st.map(toPublicRoom) : PUBLIC_FALLBACK_ROOMS.map(toPublicRoom); watermarkConfig = { ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) }; contactConfig = { ...contactConfig, ...loadFromStorage(STORAGE_KEYS.contact, {}) }; } applyFilters(); const code = new URLSearchParams(window.location.search).get('phong'); if (code) { const t = rooms.find(r => r.code.toUpperCase() === code.trim().toUpperCase()); if (t) setTimeout(() => openDetailModal(t.id), 200); } }
+async function submitNeedRoomForm(e) {
+    e.preventDefault();
+    const now = Date.now();
+    if (now - lastLeadSubmitAt < 30000) return showToast('Vui lòng chờ 30 giây!', 'error');
+    const name = document.getElementById('leadName').value.trim().slice(0, 80);
+    const phone = document.getElementById('leadPhone').value.replace(/\D/g, '');
+    const district = document.getElementById('leadDistrict').value;
+    const budget = document.getElementById('leadBudget').value;
+    const note = document.getElementById('leadNote').value.trim().slice(0, 350);
+    const website = (document.getElementById('leadWebsite')?.value || '').trim();
+    if (!/^0\d{8,10}$/.test(phone)) return showToast('SĐT không hợp lệ!', 'error');
+    if (isHttpHosted) {
+        if (captchaConfig.enabled && !leadCaptchaToken) return showToast('Vui lòng hoàn tất xác minh CAPTCHA trước khi gửi!', 'error');
+        const btn = document.getElementById('leadSubmitBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi...'; }
+        try {
+            const res = await fetch('/api/lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ name, phone, district, budget, note, website, captchaToken: leadCaptchaToken })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                if (data.requireCaptcha) renderLeadTurnstile();
+                return showToast(data.error || 'Lỗi gửi yêu cầu!', 'error');
+            }
+        } catch {
+            return showToast('Không kết nối được máy chủ!', 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Gửi yêu cầu tìm phòng'; }
+        }
+    } else {
+        const ls = loadFromStorage(STORAGE_KEYS.leads, []);
+        ls.unshift({ id: 'l_' + now, name, phone, district, budget, note, status: 'new', createdAt: now });
+        saveToStorage(STORAGE_KEYS.leads, ls);
+    }
+    lastLeadSubmitAt = now;
+    leadCaptchaToken = '';
+    e.target.reset();
+    closeNeedRoomModal();
+    showToast('Đã gửi yêu cầu!');
+}
+async function fetchPublicDataFromServer() {
+    try {
+        const res = await fetch('/api/public-data', { cache: 'no-store', credentials: 'same-origin' });
+        const d = await res.json().catch(() => ({}));
+        if (res.status === 403 && d.requireCaptcha) {
+            await showCaptchaGate(d.turnstileSiteKey || captchaConfig.siteKey);
+            return false;
+        }
+        if (res.ok && d.ok) {
+            rooms = (d.rooms || []).map(toPublicRoom);
+            (d.settings || []).forEach(s => {
+                if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value };
+                if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value };
+            });
+            saveToStorage(STORAGE_KEYS.publicCache, { rooms, contact: contactConfig, watermark: watermarkConfig, ts: Date.now() });
+            applyFilters();
+            const code = new URLSearchParams(window.location.search).get('phong');
+            if (code) {
+                const t = rooms.find(r => r.code.toUpperCase() === code.trim().toUpperCase());
+                if (t) setTimeout(() => openDetailModal(t.id), 200);
+            }
+            return true;
+        }
+        if (res.status === 429) showToast(d.error || 'Bạn thao tác quá nhanh, vui lòng thử lại sau 1 phút.', 'error');
+    } catch {}
+    return false;
+}
+async function initApp() {
+    savedIds = loadFromStorage(STORAGE_KEYS.saved, []);
+    if (isHttpHosted) {
+        try {
+            const cfgRes = await fetch('/api/config', { cache: 'no-store', credentials: 'same-origin' });
+            if (cfgRes.ok) {
+                const cfg = await cfgRes.json();
+                captchaConfig = { enabled: Boolean(cfg.captchaEnabled && cfg.turnstileSiteKey), siteKey: String(cfg.turnstileSiteKey || '') };
+            }
+        } catch {}
+        if (!captchaConfig.enabled) {
+            const cached = loadFromStorage(STORAGE_KEYS.publicCache, null);
+            if (cached && Array.isArray(cached.rooms) && cached.rooms.length) {
+                rooms = cached.rooms.map(toPublicRoom);
+                if (cached.contact) contactConfig = { ...contactConfig, ...cached.contact };
+                if (cached.watermark) watermarkConfig = { ...watermarkConfig, ...cached.watermark };
+                applyFilters();
+            }
+        }
+        const ok = await fetchPublicDataFromServer();
+        if (!ok && !captchaConfig.enabled && !rooms.length) {
+            rooms = PUBLIC_FALLBACK_ROOMS.map(toPublicRoom);
+            applyFilters();
+        }
+    } else {
+        const st = loadFromStorage(STORAGE_KEYS.rooms, null);
+        rooms = Array.isArray(st) ? st.map(toPublicRoom) : PUBLIC_FALLBACK_ROOMS.map(toPublicRoom);
+        watermarkConfig = { ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) };
+        contactConfig = { ...contactConfig, ...loadFromStorage(STORAGE_KEYS.contact, {}) };
+        applyFilters();
+        const code = new URLSearchParams(window.location.search).get('phong');
+        if (code) {
+            const t = rooms.find(r => r.code.toUpperCase() === code.trim().toUpperCase());
+            if (t) setTimeout(() => openDetailModal(t.id), 200);
+        }
+    }
+}
 document.addEventListener('DOMContentLoaded', initApp);
 </script>
 </body>

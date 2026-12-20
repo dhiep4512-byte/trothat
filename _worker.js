@@ -1,6 +1,25 @@
 const rateMap = new Map();
 const MAX_BODY_BYTES = 8192;
+const GATE_COOKIE_NAME = 'tr_gate';
+const GATE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const INTERNAL_CACHE_URL = 'https://internal.trothat.cache/public-data-v2';
 const PUBLIC_ROOM_COLUMNS = 'id,code,title,district,public_address,price,area,type,available_count,active,lat,lng,images,video_url,fees,elevator,balcony,no_owner,pet,ev,furniture,description,created_at';
+
+const BOT_UA_REGEX = /(curl|wget|python-requests|python-urllib|aiohttp|httpx|scrapy|httpclient|go-http-client|java\/|libwww-perl|axios|node-fetch|undici|postmanruntime|insomnia|headlesschrome|puppeteer|playwright|selenium|phantomjs|slimerjs|casperjs|mechanize|colly|beautifulsoup|grabber|httrack|webcopier|teleport|offline explorer)/i;
+
+const CSP_POLICY = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com",
+    "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' https: blob:",
+    "frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com",
+    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://challenges.cloudflare.com https://api.cloudinary.com https://geocode.arcgis.com https://nominatim.openstreetmap.org",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'"
+].join('; ');
 
 const SECURITY_HEADERS = {
     'X-Frame-Options': 'DENY',
@@ -8,37 +27,226 @@ const SECURITY_HEADERS = {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
-    'Content-Security-Policy': "frame-ancestors 'none';"
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'X-Permitted-Cross-Domain-Policies': 'none',
+    'Content-Security-Policy': CSP_POLICY
 };
 
-function withSecurityHeaders(resp) {
+function withSecurityHeaders(resp, extraHeaders = {}) {
     const h = new Headers(resp.headers);
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);
+    for (const [k, v] of Object.entries(extraHeaders)) h.set(k, v);
     return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: h });
 }
 
-function jsonResp(obj, status = 200) {
+function jsonResp(obj, status = 200, extraHeaders = {}) {
     return new Response(JSON.stringify(obj), {
         status,
-        headers: { 'Content-Type': 'application/json;charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS }
+        headers: {
+            'Content-Type': 'application/json;charset=utf-8',
+            'Cache-Control': 'private, no-store, no-cache, must-revalidate',
+            'X-Robots-Tag': 'noindex, nofollow',
+            ...SECURITY_HEADERS,
+            ...extraHeaders
+        }
     });
 }
 
 function escHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
-function checkLimit(ip) {
+function getClientIp(request) {
+    return (request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown').split(',')[0].trim();
+}
+
+function getTurnstileConfig(env) {
+    const siteKey = String(env.TURNSTILE_SITE_KEY || '').trim();
+    const secretKey = String(env.TURNSTILE_SECRET_KEY || '').trim();
+    return { enabled: Boolean(siteKey && secretKey), siteKey, secretKey };
+}
+
+function getSessionSecret(env) {
+    return String(env.SESSION_SECRET || env.TURNSTILE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+}
+
+function getSupabaseServerCreds(env) {
+    const sbUrl = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
+    const sbKey = String(env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+    return { sbUrl, sbKey };
+}
+
+function checkRateLimit(bucket, ip, maxRequests, windowMs = 60000) {
     const now = Date.now();
-    if (rateMap.size > 2000) {
+    if (rateMap.size > 3000) {
         for (const [k, v] of rateMap) if (now > v.resetAt) rateMap.delete(k);
-        while (rateMap.size > 4000) rateMap.delete(rateMap.keys().next().value);
+        while (rateMap.size > 5000) rateMap.delete(rateMap.keys().next().value);
     }
-    const rec = rateMap.get(ip) || { count: 0, resetAt: now + 60000 };
-    if (now > rec.resetAt) { rec.count = 0; rec.resetAt = now + 60000; }
+    const key = `${bucket}:${ip}`;
+    const rec = rateMap.get(key) || { count: 0, resetAt: now + windowMs };
+    if (now > rec.resetAt) {
+        rec.count = 0;
+        rec.resetAt = now + windowMs;
+    }
     rec.count += 1;
-    rateMap.set(ip, rec);
-    return rec.count <= 12;
+    rateMap.set(key, rec);
+    return rec.count <= maxRequests;
+}
+
+function isSuspiciousBot(request) {
+    const ua = String(request.headers.get('User-Agent') || '').trim();
+    if (!ua || ua.length < 12) return true;
+    if (BOT_UA_REGEX.test(ua)) return true;
+    const secFetchSite = String(request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+    if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'same-site' && secFetchSite !== 'none') {
+        return true;
+    }
+    return false;
+}
+
+function isAllowedSameOrigin(request, url, requireExplicitOrigin = false) {
+    const origin = request.headers.get('Origin');
+    if (origin) return origin === url.origin;
+    const referer = request.headers.get('Referer');
+    if (referer) {
+        try { return new URL(referer).origin === url.origin; } catch { return false; }
+    }
+    const secFetchSite = String(request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+    if (secFetchSite === 'same-origin') return true;
+    return !requireExplicitOrigin;
+}
+
+function parseCookies(cookieHeader) {
+    const out = {};
+    for (const part of String(cookieHeader || '').split(';')) {
+        const idx = part.indexOf('=');
+        if (idx <= 0) continue;
+        const k = part.slice(0, idx).trim();
+        const v = part.slice(idx + 1).trim();
+        if (k) out[k] = v;
+    }
+    return out;
+}
+
+function toBase64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function timingSafeEqualStr(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+}
+
+async function sha256Short(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
+    return toBase64Url(new Uint8Array(buf)).slice(0, 16);
+}
+
+async function hmacSign(secret, data) {
+    const key = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(secret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+    return toBase64Url(new Uint8Array(sig));
+}
+
+async function clientFingerprint(request) {
+    const ip = getClientIp(request);
+    const ua = String(request.headers.get('User-Agent') || '').slice(0, 200);
+    return sha256Short(`${ip}|${ua}`);
+}
+
+async function createGateCookie(request, env) {
+    const secret = getSessionSecret(env);
+    if (!secret) return '';
+    const exp = Date.now() + GATE_TTL_MS;
+    const fp = await clientFingerprint(request);
+    const payload = `${exp}.${fp}`;
+    const sig = await hmacSign(secret, payload);
+    const token = `${payload}.${sig}`;
+    const isHttps = new URL(request.url).protocol === 'https:';
+    const secureFlag = isHttps ? '; Secure' : '';
+    const maxAgeSec = Math.floor(GATE_TTL_MS / 1000);
+    return `${GATE_COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${secureFlag}`;
+}
+
+async function verifyGateCookie(request, env) {
+    const secret = getSessionSecret(env);
+    if (!secret) return false;
+    const cookies = parseCookies(request.headers.get('Cookie'));
+    const raw = cookies[GATE_COOKIE_NAME];
+    if (!raw) return false;
+    const parts = raw.split('.');
+    if (parts.length !== 3) return false;
+    const [expStr, fp, sig] = parts;
+    const exp = Number(expStr);
+    if (!Number.isFinite(exp) || Date.now() > exp) return false;
+    const expectedFp = await clientFingerprint(request);
+    if (!timingSafeEqualStr(fp, expectedFp)) return false;
+    const expectedSig = await hmacSign(secret, `${expStr}.${fp}`);
+    return timingSafeEqualStr(sig, expectedSig);
+}
+
+async function verifyTurnstileToken(token, ip, secretKey) {
+    const cleanToken = String(token || '').trim();
+    if (!cleanToken || cleanToken.length > 2048 || !secretKey) {
+        return { ok: false, error: 'Thiếu mã xác minh CAPTCHA' };
+    }
+    try {
+        const form = new URLSearchParams();
+        form.set('secret', secretKey);
+        form.set('response', cleanToken);
+        if (ip && ip !== 'unknown') form.set('remoteip', ip);
+        const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: form.toString()
+        });
+        if (!res.ok) return { ok: false, error: 'Không thể kết nối máy chủ CAPTCHA' };
+        const data = await res.json();
+        if (data && data.success === true) return { ok: true };
+        return { ok: false, error: 'Xác minh CAPTCHA không hợp lệ hoặc đã hết hạn', codes: data['error-codes'] || [] };
+    } catch {
+        return { ok: false, error: 'Lỗi xác minh CAPTCHA' };
+    }
+}
+
+async function readJsonBody(request) {
+    const contentLen = Number(request.headers.get('Content-Length') || 0);
+    if (contentLen > MAX_BODY_BYTES) return { error: 'Payload too large', status: 413 };
+    let rawText = '';
+    try { rawText = await request.text(); } catch { return { error: 'Bad body', status: 400 }; }
+    if (rawText.length > MAX_BODY_BYTES) return { error: 'Payload too large', status: 413 };
+    try { return { body: JSON.parse(rawText || '{}') }; } catch { return { error: 'Invalid JSON', status: 400 }; }
+}
+
+async function sendTelegramMessage(env, htmlMsg) {
+    const token = String(env.TELEGRAM_BOT_TOKEN || '').trim();
+    const chatId = String(env.TELEGRAM_CHAT_ID || '').trim();
+    if (!token || !chatId) return { ok: false, skipped: true, error: 'Chưa cấu hình TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID' };
+    try {
+        const tg = await fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId, text: htmlMsg, parse_mode: 'HTML' })
+        });
+        const data = await tg.json();
+        return {
+            ok: !!data.ok,
+            status: data.ok ? 200 : 502,
+            error: data.ok ? undefined : (data.description || ('Telegram error ' + (data.error_code || tg.status)))
+        };
+    } catch {
+        return { ok: false, status: 502, error: 'Telegram unreachable' };
+    }
 }
 
 async function verifyAdminJwt(request, env) {
@@ -46,7 +254,7 @@ async function verifyAdminJwt(request, env) {
     if (!auth.startsWith('Bearer ')) return false;
     const jwt = auth.slice(7).trim();
     const sbUrl = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
-    const sbKey = String(env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+    const sbKey = String(env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
     if (!jwt || !sbUrl || !sbKey) return false;
     try {
         const uRes = await fetch(sbUrl + '/auth/v1/user', { headers: { Authorization: 'Bearer ' + jwt, apikey: sbKey } });
@@ -62,15 +270,18 @@ async function verifyAdminJwt(request, env) {
     } catch { return false; }
 }
 
-async function handlePublicDataEdgeCache(request, env, ctx) {
-    const sbUrl = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
-    const sbKey = String(env.SUPABASE_PUBLISHABLE_KEY || '').trim();
-    if (!sbUrl || !sbKey) return jsonResp({ ok: false, error: 'Supabase env not configured' }, 503);
+async function getCachedPublicPayload(env, ctx) {
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (!sbUrl || !sbKey) return { error: 'Supabase env not configured', status: 503 };
 
-    const cache = caches.default;
-    const cacheKey = new Request(new URL('/api/public-data', request.url).toString(), { method: 'GET' });
-    const cached = await cache.match(cacheKey);
-    if (cached) return cached;
+    const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+    const cacheKey = new Request(INTERNAL_CACHE_URL, { method: 'GET' });
+    if (cache) {
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+            try { return { data: await cached.json() }; } catch {}
+        }
+    }
 
     try {
         const headers = { apikey: sbKey, Authorization: 'Bearer ' + sbKey };
@@ -88,70 +299,307 @@ async function handlePublicDataEdgeCache(request, env, ctx) {
         }
         const sRes = await fetch(sbUrl + '/rest/v1/app_settings?select=key,value&key=in.(contact,watermark)', { headers });
         const settings = sRes.ok ? await sRes.json() : [];
-        const response = new Response(JSON.stringify({ ok: true, cachedAt: Date.now(), rooms: allRooms, settings: Array.isArray(settings) ? settings : [] }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json;charset=utf-8', 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300', ...SECURITY_HEADERS }
-        });
-        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(cache.put(cacheKey, response.clone()));
-        else await cache.put(cacheKey, response.clone());
-        return response;
-    } catch { return jsonResp({ ok: false, error: 'Upstream unavailable' }, 502); }
+        const payload = { ok: true, cachedAt: Date.now(), rooms: allRooms, settings: Array.isArray(settings) ? settings : [] };
+
+        if (cache) {
+            const cacheResp = new Response(JSON.stringify(payload), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json;charset=utf-8', 'Cache-Control': 'public, max-age=60' }
+            });
+            if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(cache.put(cacheKey, cacheResp));
+            else await cache.put(cacheKey, cacheResp);
+        }
+        return { data: payload };
+    } catch {
+        return { error: 'Upstream unavailable', status: 502 };
+    }
+}
+
+async function handlePublicData(request, env, ctx, url) {
+    if (request.method !== 'GET') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, false)) {
+        return jsonResp({ ok: false, error: 'Forbidden' }, 403);
+    }
+    const ip = getClientIp(request);
+    if (!checkRateLimit('public-data', ip, 30, 60000)) {
+        return jsonResp({ ok: false, error: 'Quá nhiều yêu cầu, vui lòng thử lại sau 1 phút.' }, 429);
+    }
+
+    const turnstile = getTurnstileConfig(env);
+    if (turnstile.enabled) {
+        const verified = await verifyGateCookie(request, env);
+        if (!verified) {
+            return jsonResp({
+                ok: false,
+                requireCaptcha: true,
+                turnstileSiteKey: turnstile.siteKey,
+                error: 'Vui lòng xác minh không phải robot để xem danh sách phòng.'
+            }, 403);
+        }
+    }
+
+    const res = await getCachedPublicPayload(env, ctx);
+    if (res.error) return jsonResp({ ok: false, error: res.error }, res.status || 502);
+    return jsonResp(res.data, 200);
+}
+
+async function handleVerifyCaptcha(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, true)) {
+        return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    }
+    const ip = getClientIp(request);
+    if (!checkRateLimit('verify-captcha', ip, 10, 60000)) {
+        return jsonResp({ ok: false, error: 'Bạn thao tác quá nhanh, vui lòng chờ 1 phút.' }, 429);
+    }
+    const turnstile = getTurnstileConfig(env);
+    if (!turnstile.enabled) {
+        return jsonResp({ ok: true, captchaEnabled: false }, 200);
+    }
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+
+    const check = await verifyTurnstileToken(parsed.body.token, ip, turnstile.secretKey);
+    if (!check.ok) return jsonResp({ ok: false, error: check.error }, 403);
+
+    const cookie = await createGateCookie(request, env);
+    return jsonResp({ ok: true, captchaEnabled: true }, 200, cookie ? { 'Set-Cookie': cookie } : {});
+}
+
+async function handleLeadSubmit(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, true)) {
+        return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    }
+    const ip = getClientIp(request);
+    if (!checkRateLimit('lead', ip, 5, 10 * 60000)) {
+        return jsonResp({ ok: false, error: 'Bạn đã gửi quá nhiều yêu cầu, vui lòng thử lại sau 10 phút.' }, 429);
+    }
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+    const body = parsed.body || {};
+
+    // Honeypot anti-bot field: bots fill hidden fields, humans leave it blank
+    if (String(body.website || '').trim() !== '') {
+        return jsonResp({ ok: false, error: 'Invalid submission' }, 400);
+    }
+
+    const turnstile = getTurnstileConfig(env);
+    if (turnstile.enabled) {
+        const check = await verifyTurnstileToken(body.captchaToken, ip, turnstile.secretKey);
+        if (!check.ok) return jsonResp({ ok: false, requireCaptcha: true, error: check.error }, 403);
+    }
+
+    const name = String(body.name || '').trim().slice(0, 80);
+    const phone = String(body.phone || '').replace(/\D/g, '');
+    const district = String(body.district || '').trim().slice(0, 60);
+    const budget = String(body.budget || '').trim().slice(0, 60);
+    const note = String(body.note || '').trim().slice(0, 350);
+    if (!name || !/^0\d{8,10}$/.test(phone)) {
+        return jsonResp({ ok: false, error: 'Tên hoặc SĐT không hợp lệ!' }, 400);
+    }
+
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (sbUrl && sbKey) {
+        const leadId = `ld_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        try {
+            const ins = await fetch(sbUrl + '/rest/v1/leads', {
+                method: 'POST',
+                headers: {
+                    apikey: sbKey,
+                    Authorization: 'Bearer ' + sbKey,
+                    'Content-Type': 'application/json',
+                    Prefer: 'return=minimal'
+                },
+                body: JSON.stringify({ id: leadId, name, phone, district, budget, note, status: 'new' })
+            });
+            if (!ins.ok) return jsonResp({ ok: false, error: 'Không thể lưu yêu cầu lúc này.' }, 502);
+        } catch {
+            return jsonResp({ ok: false, error: 'Lỗi kết nối cơ sở dữ liệu.' }, 502);
+        }
+    }
+
+    const msg = '📩 <b>KHÁCH NHỜ TÌM PHÒNG</b>\n• Tên: ' + escHtml(name) + '\n• SĐT: <b>' + escHtml(phone) + '</b>\n• Khu vực: ' + escHtml(district) + ' (' + escHtml(budget) + ')\n• Ghi chú: ' + escHtml(note || 'Không có');
+    await sendTelegramMessage(env, msg);
+    return jsonResp({ ok: true }, 200);
+}
+
+async function handleContactEvent(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, true)) {
+        return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    }
+    const ip = getClientIp(request);
+    if (!checkRateLimit('contact', ip, 12, 60000)) {
+        return jsonResp({ ok: false, error: 'Too many requests' }, 429);
+    }
+    const turnstile = getTurnstileConfig(env);
+    if (turnstile.enabled && !(await verifyGateCookie(request, env))) {
+        return jsonResp({ ok: false, requireCaptcha: true, error: 'Vui lòng xác minh CAPTCHA.' }, 403);
+    }
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+    const body = parsed.body || {};
+
+    const channel = body.channel === 'messenger' ? 'messenger' : body.channel === 'zalo' ? 'zalo' : '';
+    if (!channel) return jsonResp({ ok: false, error: 'Invalid channel' }, 400);
+    const priceNum = Number(body.price) || 0;
+    if (priceNum < 0 || priceNum > 1000) return jsonResp({ ok: false, error: 'Invalid price' }, 400);
+
+    const roomCode = String(body.roomCode || 'Chung').slice(0, 40);
+    const address = String(body.address || '').slice(0, 200);
+    const roomId = String(body.roomId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (sbUrl && sbKey) {
+        const headers = {
+            apikey: sbKey,
+            Authorization: 'Bearer ' + sbKey,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+        };
+        const logId = `cl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        await fetch(sbUrl + '/rest/v1/contact_logs', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ id: logId, channel, room_code: roomCode, address, price: priceNum })
+        }).catch(() => {});
+        if (roomId) {
+            await fetch(sbUrl + '/rest/v1/rpc/increment_room_contact', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ p_room_id: roomId })
+            }).catch(() => {});
+        }
+    }
+
+    const t = new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const chLabel = channel === 'messenger' ? 'MESSENGER' : 'ZALO';
+    const msg = '🔔 <b>Khách vừa bấm ' + chLabel + '</b>\n• Phòng: <b>' + escHtml(roomCode) + '</b>' + (priceNum > 0 ? ' (' + escHtml(priceNum) + ' tr/th)' : '') + '\n• Đ/c: ' + escHtml(address.slice(0, 160)) + '\n• Lúc: ' + escHtml(t);
+    await sendTelegramMessage(env, msg);
+    return jsonResp({ ok: true }, 200);
+}
+
+async function handleRoomView(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, true)) {
+        return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    }
+    const ip = getClientIp(request);
+    if (!checkRateLimit('view', ip, 40, 60000)) {
+        return jsonResp({ ok: false, error: 'Too many requests' }, 429);
+    }
+    const turnstile = getTurnstileConfig(env);
+    if (turnstile.enabled && !(await verifyGateCookie(request, env))) {
+        return jsonResp({ ok: false, requireCaptcha: true, error: 'Captcha required' }, 403);
+    }
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+    const roomId = String((parsed.body && parsed.body.roomId) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    if (!roomId) return jsonResp({ ok: false, error: 'Invalid roomId' }, 400);
+
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (sbUrl && sbKey) {
+        await fetch(sbUrl + '/rest/v1/rpc/increment_room_view', {
+            method: 'POST',
+            headers: {
+                apikey: sbKey,
+                Authorization: 'Bearer ' + sbKey,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ p_room_id: roomId })
+        }).catch(() => {});
+    }
+    return jsonResp({ ok: true }, 200);
+}
+
+async function handleLegacyNotify(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    const origin = request.headers.get('Origin');
+    if (!origin || origin !== url.origin) return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    const ip = getClientIp(request);
+    if (!checkRateLimit('notify', ip, 12, 60000)) return jsonResp({ ok: false, error: 'Too many requests' }, 429);
+
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+    const body = parsed.body || {};
+
+    const t = new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    let msg = '';
+    if (body.type === 'test') {
+        const isAdmin = await verifyAdminJwt(request, env);
+        if (!isAdmin) return jsonResp({ ok: false, error: 'Cần đăng nhập Admin & thiết lập SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY trên Cloudflare!' }, 401);
+        msg = '✅ Kết nối Telegram bảo mật thành công qua _worker.js lúc ' + escHtml(t);
+    } else if (body.type === 'contact') {
+        if (isSuspiciousBot(request)) return jsonResp({ ok: false, error: 'Forbidden' }, 403);
+        const turnstile = getTurnstileConfig(env);
+        if (turnstile.enabled && !(await verifyGateCookie(request, env))) {
+            return jsonResp({ ok: false, requireCaptcha: true, error: 'Captcha required' }, 403);
+        }
+        const ch = body.channel === 'messenger' ? 'MESSENGER' : body.channel === 'zalo' ? 'ZALO' : '';
+        if (!ch) return jsonResp({ ok: false, error: 'Invalid channel' }, 400);
+        const priceNum = Number(body.price) || 0;
+        if (priceNum < 0 || priceNum > 1000) return jsonResp({ ok: false, error: 'Invalid price' }, 400);
+        msg = '🔔 <b>Khách vừa bấm ' + ch + '</b>\n• Phòng: <b>' + escHtml(String(body.roomCode || 'Chung').slice(0, 40)) + '</b>' + (priceNum > 0 ? ' (' + escHtml(priceNum) + ' tr/th)' : '') + '\n• Đ/c: ' + escHtml(String(body.address || '').slice(0, 160)) + '\n• Lúc: ' + escHtml(t);
+    } else if (body.type === 'lead') {
+        if (isSuspiciousBot(request)) return jsonResp({ ok: false, error: 'Forbidden' }, 403);
+        const turnstile = getTurnstileConfig(env);
+        if (turnstile.enabled) {
+            const check = await verifyTurnstileToken(body.captchaToken, ip, turnstile.secretKey);
+            if (!check.ok) return jsonResp({ ok: false, requireCaptcha: true, error: check.error }, 403);
+        }
+        const phone = String(body.phone || '').replace(/\D/g, ''), name = String(body.name || '').trim().slice(0, 80);
+        if (!name || !/^0\d{8,10}$/.test(phone)) return jsonResp({ ok: false, error: 'Invalid lead data' }, 400);
+        msg = '📩 <b>KHÁCH NHỜ TÌM PHÒNG</b>\n• Tên: ' + escHtml(name) + '\n• SĐT: <b>' + escHtml(phone) + '</b>\n• Khu vực: ' + escHtml(String(body.district || '').slice(0, 60)) + ' (' + escHtml(String(body.budget || '').slice(0, 40)) + ')\n• Ghi chú: ' + escHtml(String(body.note || 'Không có').slice(0, 300));
+    } else {
+        return jsonResp({ ok: false, error: 'Bad type' }, 400);
+    }
+
+    const res = await sendTelegramMessage(env, msg);
+    if (res.skipped) return jsonResp({ ok: false, error: res.error }, 200);
+    return jsonResp({ ok: res.ok, ...(res.ok ? {} : { error: res.error }) }, res.ok ? 200 : (res.status || 502));
 }
 
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
-        if (url.pathname === '/_worker.js') return withSecurityHeaders(new Response('Not found', { status: 404 }));
-        if (url.pathname === '/api/public-data') {
+
+        if (url.pathname === '/_worker.js' || url.pathname.endsWith('.sql')) {
+            return withSecurityHeaders(new Response('Not found', { status: 404 }));
+        }
+
+        if (url.pathname === '/robots.txt') {
+            return withSecurityHeaders(new Response(
+                'User-agent: *\nDisallow: /api/\nDisallow: /admin.html\nDisallow: /_worker.js\n',
+                { status: 200, headers: { 'Content-Type': 'text/plain;charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
+            ));
+        }
+
+        if (url.pathname === '/api/config') {
             if (request.method !== 'GET') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
-            return handlePublicDataEdgeCache(request, env, ctx);
+            const turnstile = getTurnstileConfig(env);
+            return jsonResp({
+                ok: true,
+                captchaEnabled: turnstile.enabled,
+                turnstileSiteKey: turnstile.enabled ? turnstile.siteKey : ''
+            }, 200);
         }
-        if (url.pathname === '/api/notify') {
-            if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
-            const origin = request.headers.get('Origin');
-            if (!origin || origin !== url.origin) return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
-            const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-            if (!checkLimit(ip)) return jsonResp({ ok: false, error: 'Too many requests' }, 429);
-            const contentLen = Number(request.headers.get('Content-Length') || 0);
-            if (contentLen > MAX_BODY_BYTES) return jsonResp({ ok: false, error: 'Payload too large' }, 413);
-            let rawText = '';
-            try { rawText = await request.text(); } catch { return jsonResp({ ok: false, error: 'Bad body' }, 400); }
-            if (rawText.length > MAX_BODY_BYTES) return jsonResp({ ok: false, error: 'Payload too large' }, 413);
-            let body = {};
-            try { body = JSON.parse(rawText); } catch { return jsonResp({ ok: false, error: 'Invalid JSON' }, 400); }
-            const token = String(env.TELEGRAM_BOT_TOKEN || '').trim(), chatId = String(env.TELEGRAM_CHAT_ID || '').trim();
-            if (!token || !chatId) return jsonResp({ ok: false, error: 'Chưa cấu hình TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID' }, 200);
-            const t = new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-            let msg = '';
-            if (body.type === 'contact') {
-                const ch = body.channel === 'messenger' ? 'MESSENGER' : body.channel === 'zalo' ? 'ZALO' : '';
-                if (!ch) return jsonResp({ ok: false, error: 'Invalid channel' }, 400);
-                const priceNum = Number(body.price) || 0;
-                if (priceNum < 0 || priceNum > 1000) return jsonResp({ ok: false, error: 'Invalid price' }, 400);
-                msg = '🔔 <b>Khách vừa bấm ' + ch + '</b>\n• Phòng: <b>' + escHtml(String(body.roomCode || 'Chung').slice(0, 40)) + '</b>' + (priceNum > 0 ? ' (' + escHtml(priceNum) + ' tr/th)' : '') + '\n• Đ/c: ' + escHtml(String(body.address || '').slice(0, 160)) + '\n• Lúc: ' + escHtml(t);
-            } else if (body.type === 'lead') {
-                const phone = String(body.phone || '').replace(/\D/g, ''), name = String(body.name || '').trim().slice(0, 80);
-                if (!name || !/^0\d{8,10}$/.test(phone)) return jsonResp({ ok: false, error: 'Invalid lead data' }, 400);
-                msg = '📩 <b>KHÁCH NHỜ TÌM PHÒNG</b>\n• Tên: ' + escHtml(name) + '\n• SĐT: <b>' + escHtml(phone) + '</b>\n• Khu vực: ' + escHtml(String(body.district || '').slice(0, 60)) + ' (' + escHtml(String(body.budget || '').slice(0, 40)) + ')\n• Ghi chú: ' + escHtml(String(body.note || 'Không có').slice(0, 300));
-            } else if (body.type === 'test') {
-                const isAdmin = await verifyAdminJwt(request, env);
-                if (!isAdmin) return jsonResp({ ok: false, error: 'Cần đăng nhập Admin & thiết lập SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY trên Cloudflare!' }, 401);
-                msg = '✅ Kết nối Telegram bảo mật thành công qua _worker.js lúc ' + escHtml(t);
-            } else return jsonResp({ ok: false, error: 'Bad type' }, 400);
-            try {
-                const tg = await fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: 'HTML' })
-                });
-                const data = await tg.json();
-                return jsonResp({ ok: !!data.ok, ...(data.ok ? {} : { error: data.description || ('Telegram error ' + (data.error_code || tg.status)) }) }, data.ok ? 200 : 502);
-            } catch { return jsonResp({ ok: false, error: 'Telegram unreachable' }, 502); }
-        }
+
+        if (url.pathname === '/api/verify-captcha') return handleVerifyCaptcha(request, env, url);
+        if (url.pathname === '/api/public-data') return handlePublicData(request, env, ctx, url);
+        if (url.pathname === '/api/lead') return handleLeadSubmit(request, env, url);
+        if (url.pathname === '/api/contact') return handleContactEvent(request, env, url);
+        if (url.pathname === '/api/view') return handleRoomView(request, env, url);
+        if (url.pathname === '/api/notify') return handleLegacyNotify(request, env, url);
+
         const assetResp = await env.ASSETS.fetch(request);
-        const secured = withSecurityHeaders(assetResp);
-        const h = new Headers(secured.headers);
-        if (url.pathname.endsWith('admin.html')) h.set('Cache-Control', 'no-store');
-        else if (url.pathname === '/' || url.pathname.endsWith('.html')) h.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-        return new Response(secured.body, { status: secured.status, statusText: secured.statusText, headers: h });
+        const extra = {};
+        if (url.pathname.endsWith('admin.html')) {
+            extra['Cache-Control'] = 'no-store';
+            extra['X-Robots-Tag'] = 'noindex, nofollow';
+        } else if (url.pathname === '/' || url.pathname.endsWith('.html')) {
+            extra['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300';
+        }
+        return withSecurityHeaders(assetResp, extra);
     }
 };

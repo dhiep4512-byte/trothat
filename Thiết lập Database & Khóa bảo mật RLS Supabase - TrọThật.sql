@@ -1,3 +1,16 @@
+-- ============================================================================
+-- THIẾT LẬP DATABASE & KHÓA BẢO MẬT RLS CHỐNG QUÉT DỮ LIỆU - TRỌTHẬT HÀ NỘI
+-- Dán toàn bộ vào Supabase -> SQL Editor -> Run
+--
+-- LƯU Ý KIẾN TRÚC BẢO MẬT:
+-- - Quyền `anon` (khách gọi thẳng Supabase REST API) bị KHÓA HOÀN TOÀN.
+-- - Mọi yêu cầu từ khách (xem phòng, gửi nhu cầu, ghi lượt xem/liên hệ) bắt buộc
+--   đi qua Cloudflare Pages Worker (`_worker.js`) đã có Cloudflare Turnstile
+--   CAPTCHA, chống bot & rate limit, và kết nối Supabase bằng `SUPABASE_SERVICE_ROLE_KEY`.
+-- - Tài khoản quản trị (`admin.html`) đăng nhập Supabase Auth (`authenticated`)
+--   và chỉ thao tác được khi `auth.uid()` nằm trong `public.admin_users`.
+-- ============================================================================
+
 create table if not exists public.admin_users (
     user_id uuid primary key references auth.users(id) on delete cascade,
     note text default 'Quản trị viên',
@@ -5,7 +18,7 @@ create table if not exists public.admin_users (
 );
 alter table public.admin_users enable row level security;
 drop policy if exists "admin_users_read_self" on public.admin_users;
-create policy "admin_users_read_self" on public.admin_users for select using (auth.uid() = user_id);
+create policy "admin_users_read_self" on public.admin_users for select to authenticated using (auth.uid() = user_id);
 
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
@@ -26,9 +39,9 @@ create table if not exists public.rooms_public (
 create index if not exists idx_rooms_pub_active on public.rooms_public (active, created_at desc);
 alter table public.rooms_public enable row level security;
 drop policy if exists "rooms_pub_select" on public.rooms_public;
-create policy "rooms_pub_select" on public.rooms_public for select using (active = true or public.is_admin());
 drop policy if exists "rooms_pub_admin_write" on public.rooms_public;
-create policy "rooms_pub_admin_write" on public.rooms_public for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "rooms_pub_admin_only" on public.rooms_public;
+create policy "rooms_pub_admin_only" on public.rooms_public for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create table if not exists public.rooms_private (
     room_id text primary key references public.rooms_public(id) on delete cascade,
@@ -36,7 +49,7 @@ create table if not exists public.rooms_private (
 );
 alter table public.rooms_private enable row level security;
 drop policy if exists "rooms_priv_admin_only" on public.rooms_private;
-create policy "rooms_priv_admin_only" on public.rooms_private for all using (public.is_admin()) with check (public.is_admin());
+create policy "rooms_priv_admin_only" on public.rooms_private for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create table if not exists public.room_stats (
     room_id text primary key references public.rooms_public(id) on delete cascade,
@@ -45,7 +58,7 @@ create table if not exists public.room_stats (
 );
 alter table public.room_stats enable row level security;
 drop policy if exists "room_stats_admin_only" on public.room_stats;
-create policy "room_stats_admin_only" on public.room_stats for all using (public.is_admin()) with check (public.is_admin());
+create policy "room_stats_admin_only" on public.room_stats for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create table if not exists public.leads (
     id text primary key check (length(id) between 3 and 64),
@@ -63,9 +76,8 @@ drop trigger if exists trg_leads_force_defaults on public.leads;
 create trigger trg_leads_force_defaults before insert on public.leads for each row execute function public.force_lead_defaults();
 alter table public.leads enable row level security;
 drop policy if exists "leads_public_insert" on public.leads;
-create policy "leads_public_insert" on public.leads for insert with check (length(id) between 3 and 64 and length(name) between 1 and 80 and phone ~ '^0[0-9]{8,10}$' and status = 'new');
 drop policy if exists "leads_admin_manage" on public.leads;
-create policy "leads_admin_manage" on public.leads for all using (public.is_admin()) with check (public.is_admin());
+create policy "leads_admin_manage" on public.leads for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create table if not exists public.contact_logs (
     id text primary key check (length(id) between 3 and 64),
@@ -81,18 +93,18 @@ drop trigger if exists trg_contact_logs_created_at on public.contact_logs;
 create trigger trg_contact_logs_created_at before insert on public.contact_logs for each row execute function public.force_log_created_at();
 alter table public.contact_logs enable row level security;
 drop policy if exists "logs_public_insert" on public.contact_logs;
-create policy "logs_public_insert" on public.contact_logs for insert with check (length(id) between 3 and 64 and price >= 0 and price <= 1000);
 drop policy if exists "logs_admin_read" on public.contact_logs;
-create policy "logs_admin_read" on public.contact_logs for select using (public.is_admin());
+drop policy if exists "logs_admin_manage" on public.contact_logs;
+create policy "logs_admin_manage" on public.contact_logs for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create table if not exists public.app_settings (
     key text primary key, value jsonb not null default '{}'::jsonb, updated_at timestamptz default now()
 );
 alter table public.app_settings enable row level security;
 drop policy if exists "settings_public_read" on public.app_settings;
-create policy "settings_public_read" on public.app_settings for select using (key in ('contact', 'watermark') or public.is_admin());
 drop policy if exists "settings_admin_write" on public.app_settings;
-create policy "settings_admin_write" on public.app_settings for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "settings_admin_only" on public.app_settings;
+create policy "settings_admin_only" on public.app_settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 insert into public.app_settings (key, value) values
     ('contact', '{"zaloPhone":"0906395524","messengerUrl":"https://m.me/trothat"}'::jsonb),
@@ -106,7 +118,6 @@ begin
     insert into public.room_stats (room_id, views, today_views, today_key, last_viewed_at) values (p_room_id, 1, 1, v_today, now())
     on conflict (room_id) do update set views = public.room_stats.views + 1, today_views = case when public.room_stats.today_key = v_today then public.room_stats.today_views + 1 else 1 end, today_key = v_today, last_viewed_at = now();
 end; $$;
-grant execute on function public.increment_room_view(text) to anon, authenticated;
 
 create or replace function public.increment_room_contact(p_room_id text) returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -114,4 +125,20 @@ begin
     insert into public.room_stats (room_id, contacts) values (p_room_id, 1)
     on conflict (room_id) do update set contacts = public.room_stats.contacts + 1;
 end; $$;
-grant execute on function public.increment_room_contact(text) to anon, authenticated;
+
+-- Khóa chặt quyền `anon` để chống gọi thẳng Supabase REST API (chống quét dữ liệu & spam)
+revoke all on public.rooms_public, public.rooms_private, public.room_stats, public.leads, public.contact_logs, public.app_settings, public.admin_users from anon;
+revoke execute on function public.increment_room_view(text), public.increment_room_contact(text) from public, anon;
+
+-- Cấp quyền cho Admin (`authenticated` - bị lọc qua RLS is_admin()) và Worker (`service_role`)
+grant usage on schema public to authenticated, service_role;
+grant select on public.admin_users to authenticated;
+grant select, insert, update, delete on
+    public.rooms_public,
+    public.rooms_private,
+    public.room_stats,
+    public.leads,
+    public.contact_logs,
+    public.app_settings
+to authenticated, service_role;
+grant execute on function public.increment_room_view(text), public.increment_room_contact(text) to authenticated, service_role;
