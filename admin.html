@@ -2092,30 +2092,44 @@ async function autoGeocodeAddress(manual) {
     const priv = document.getElementById('fPrivateAddress').value.trim();
     const dist = document.getElementById('fDistrict').value;
     const status = document.getElementById('geocodeStatusText');
-    const addr = pub || priv;
-    if (!addr) {
-        const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
+    const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
+    if (!pub && !priv) {
         setPickerPosition(dLat, dLng, 14);
         return;
     }
     status.textContent = 'Đang tìm ghim...';
-    const queries = [
-        `${addr}, ${dist}, Hà Nội, Việt Nam`,
-        `${addr.replace(/ngõ\s*\d+[a-z0-9\/-]*/i, '').trim()}, ${dist}, Hà Nội`
-    ];
+    const cleanStreet = (s) => s
+        .replace(/(?:số|nhà|tòa|chung cư|ccmn)\s*[\w\/-]+/gi, '')
+        .replace(/(?:ngõ|ngách|hẻm|kiệt)\s*\d+[\w\/-]*/gi, '')
+        .replace(/\b(?:đường|phố|p\.|q\.|quận|phường)\b/gi, '')
+        .replace(/[,]+/g, ' ')
+        .trim();
+    const rawList = [priv, pub].filter(Boolean);
+    const queries = [];
+    for (const raw of rawList) {
+        queries.push(`${raw}, ${dist}, Hà Nội, Việt Nam`);
+        const cleaned = cleanStreet(raw);
+        if (cleaned && cleaned !== raw) queries.push(`${cleaned}, ${dist}, Hà Nội, Việt Nam`);
+    }
+    const seen = new Set();
     for (const q of queries) {
-        if (!q.replace(/,/g, '').trim()) continue;
+        const key = q.toLowerCase();
+        if (seen.has(key) || !q.replace(/,/g, '').trim()) continue;
+        seen.add(key);
         try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&q=${encodeURIComponent(q)}`);
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&viewbox=105.65,21.18,105.98,20.88&bounded=1&q=${encodeURIComponent(q)}`);
             const data = await res.json();
             if (data && data[0]) {
-                setPickerPosition(parseFloat(data[0].lat), parseFloat(data[0].lon), 16);
-                status.textContent = '✓ Đã tự ghim đúng khu vực';
-                return;
+                const lat = parseFloat(data[0].lat);
+                const lon = parseFloat(data[0].lon);
+                if (Math.abs(lat - dLat) <= 0.12 && Math.abs(lon - dLng) <= 0.12) {
+                    setPickerPosition(lat, lon, 16);
+                    status.textContent = '✓ Đã tự ghim đúng khu vực';
+                    return;
+                }
             }
         } catch {}
     }
-    const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
     setPickerPosition(dLat, dLng, 14);
     status.textContent = manual ? 'Ghim tạm trung tâm quận — bạn kéo ghim cho chuẩn nhé' : '';
 }
