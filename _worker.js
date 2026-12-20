@@ -119,7 +119,7 @@ export default {
             if (rawText.length > MAX_BODY_BYTES) return jsonResp({ ok: false, error: 'Payload too large' }, 413);
             let body = {};
             try { body = JSON.parse(rawText); } catch { return jsonResp({ ok: false, error: 'Invalid JSON' }, 400); }
-            const token = env.TELEGRAM_BOT_TOKEN, chatId = env.TELEGRAM_CHAT_ID;
+            const token = String(env.TELEGRAM_BOT_TOKEN || '').trim(), chatId = String(env.TELEGRAM_CHAT_ID || '').trim();
             if (!token || !chatId) return jsonResp({ ok: false, error: 'Chưa cấu hình TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID' }, 200);
             const t = new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
             let msg = '';
@@ -144,7 +144,7 @@ export default {
                     body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: 'HTML' })
                 });
                 const data = await tg.json();
-                return jsonResp({ ok: !!data.ok }, data.ok ? 200 : 502);
+                return jsonResp({ ok: !!data.ok, ...(data.ok ? {} : { error: data.description || ('Telegram error ' + (data.error_code || tg.status)) }) }, data.ok ? 200 : 502);
             } catch { return jsonResp({ ok: false, error: 'Telegram unreachable' }, 502); }
         }
         const assetResp = await env.ASSETS.fetch(request);
