@@ -130,16 +130,16 @@
         </div>
     </header>
 
-    <section class="bg-white border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 space-y-2 sm:space-y-3">
+    <section class="bg-brand-600 border-b border-brand-700/40">
+        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2.5 sm:py-3.5 space-y-2 sm:space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-1.5 sm:gap-2.5">
                 <div class="md:col-span-5 relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-white/90"></i>
-                    <input id="searchInput" type="text" oninput="debouncedApplyFilters()" placeholder="Tìm tên đường, ngõ, trường ĐH, mã phòng (VD: TX325)..." class="w-full pl-10 pr-9 py-2 sm:py-2.5 rounded-xl border border-brand-700 bg-brand-600 text-white placeholder-brand-100 focus:border-brand-900 focus:ring-2 focus:ring-brand-500/40 outline-none text-sm font-medium">
-                    <button id="clearSearchBtn" onclick="clearSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-white/80 hover:text-white"><i class="fa-solid fa-circle-xmark"></i></button>
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input id="searchInput" type="text" oninput="debouncedApplyFilters()" placeholder="Tìm tên đường, ngõ, trường ĐH, mã phòng (VD: TX325)..." class="w-full pl-10 pr-9 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-900 placeholder-slate-400 focus:border-brand-900 focus:ring-2 focus:ring-white/50 outline-none text-sm font-medium shadow-sm">
+                    <button id="clearSearchBtn" onclick="clearSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-circle-xmark"></i></button>
                 </div>
                 <div class="md:col-span-3">
-                    <select id="districtFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-brand-700 bg-brand-600 text-white focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer">
+                    <select id="districtFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
                         <option value="">Tất cả 12 Quận Hà Nội</option>
                         <option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option>
                         <option value="Cầu Giấy">Cầu Giấy</option><option value="Thanh Xuân">Thanh Xuân</option>
@@ -150,26 +150,28 @@
                     </select>
                 </div>
                 <div class="grid grid-cols-2 md:col-span-4 gap-1.5 sm:gap-2">
-                    <select id="priceFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-brand-700 bg-brand-600 text-white focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer">
+                    <select id="priceFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
                         <option value="">Mọi mức giá</option><option value="0-3.5">Dưới 3.5 triệu</option>
                         <option value="3.5-5">3.5 - 5 triệu</option><option value="5-7">5 - 7 triệu</option><option value="7-99">Trên 7 triệu</option>
                     </select>
-                    <select id="typeFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-brand-700 bg-brand-600 text-white focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer">
+                    <select id="typeFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
                         <option value="">Loại phòng</option><option value="Studio">Studio</option><option value="1N1K">1 Ngủ 1 Khách</option>
                         <option value="2N1K">2 Ngủ 1 Khách</option><option value="Chung cư mini">Chung cư mini</option><option value="KTX/Sleepbox">KTX / Sleepbox</option>
                     </select>
                 </div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-                <span class="col-span-3 sm:col-span-1 text-[11px] sm:text-sm font-bold text-slate-500 sm:mr-0.5">Tìm nhanh:</span>
-                <button id="chipNearMe" onclick="toggleNearMe()" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-[11px] sm:text-sm font-semibold transition whitespace-nowrap"><i class="fa-solid fa-location-crosshairs text-white"></i><span>Gần bạn</span></button>
-                <button id="chip_elevator" onclick="toggleQuickChip('elevator')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-[11px] sm:text-sm font-semibold transition whitespace-nowrap"><i class="fa-solid fa-elevator text-white"></i> Thang máy</button>
-                <button id="chip_balcony" onclick="toggleQuickChip('balcony')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-[11px] sm:text-sm font-semibold transition whitespace-nowrap"><i class="fa-solid fa-sun text-amber-200"></i> Ban công</button>
-                <button id="chip_noOwner" onclick="toggleQuickChip('noOwner')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-[11px] sm:text-sm font-semibold transition whitespace-nowrap"><i class="fa-solid fa-key text-emerald-200"></i> Không chung chủ</button>
-                <button id="chip_pet" onclick="toggleQuickChip('pet')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-[11px] sm:text-sm font-semibold transition whitespace-nowrap"><i class="fa-solid fa-paw text-orange-200"></i> Nuôi pet</button>
-                <button id="chip_ev" onclick="toggleQuickChip('ev')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-[11px] sm:text-sm font-semibold transition whitespace-nowrap"><i class="fa-solid fa-bolt text-sky-200"></i> Nhận xe điện</button>
+            <div class="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+                <span class="col-span-3 sm:col-span-1 text-[11px] sm:text-sm font-bold text-white/95 sm:mr-0.5">Tìm nhanh:</span>
+                <button id="chipNearMe" onclick="toggleNearMe()" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-location-crosshairs text-brand-600"></i><span>Gần bạn</span></button>
+                <button id="chip_elevator" onclick="toggleQuickChip('elevator')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-elevator text-slate-600"></i> Thang máy</button>
+                <button id="chip_balcony" onclick="toggleQuickChip('balcony')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-sun text-amber-500"></i> Ban công</button>
+                <button id="chip_noOwner" onclick="toggleQuickChip('noOwner')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-key text-emerald-600"></i> Không chung chủ</button>
+                <button id="chip_pet" onclick="toggleQuickChip('pet')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-paw text-orange-500"></i> Nuôi pet</button>
+                <button id="chip_ev" onclick="toggleQuickChip('ev')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-bolt text-sky-500"></i> Nhận xe điện</button>
             </div>
-            <div class="flex flex-wrap items-center justify-start gap-1.5 sm:gap-2.5 pt-1.5 sm:pt-2 border-t border-slate-100">
+        </div>
+        <div class="bg-white border-t border-slate-200">
+            <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 flex flex-wrap items-center justify-start gap-1.5 sm:gap-2.5">
                 <select id="sortFilter" onchange="applyFilters()" class="px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-full border border-slate-200 bg-white text-xs sm:text-base font-semibold text-slate-700 outline-none focus:border-brand-600 cursor-pointer max-w-[130px] sm:max-w-none">
                     <option value="newest">Mới nhất</option><option value="price_asc">Giá thấp đến cao</option><option value="price_desc">Giá cao đến thấp</option><option value="nearest">Gần bạn nhất</option>
                 </select>
@@ -182,6 +184,7 @@
                     <button id="resetChipsBtn" onclick="resetAllFilters()" class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] sm:text-xs font-bold text-rose-600 hover:bg-rose-100 transition"><i class="fa-solid fa-rotate-left"></i>Xóa lọc</button>
                 </div>
             </div>
+        </div>
         </div>
     </section>
 
@@ -491,8 +494,30 @@ function startCardImageSlideshow() {
             const cur = Number(img.dataset.cardIdx || 0);
             let next = Math.floor(Math.random() * pool.length);
             if (next === cur) next = (cur + 1) % pool.length;
+            const nextSrc = pool[next];
             img.dataset.cardIdx = String(next);
-            img.src = pool[next];
+            const wrap = img.parentElement;
+            if (!wrap) { img.src = nextSrc; return; }
+            const pre = new Image();
+            pre.onload = () => {
+                if (!img.isConnected) return;
+                const overlay = document.createElement('img');
+                overlay.src = nextSrc;
+                overlay.alt = img.alt || '';
+                overlay.draggable = false;
+                overlay.className = 'absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500 ease-in-out pointer-events-none z-[1] group-hover:scale-105';
+                wrap.appendChild(overlay);
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    overlay.classList.remove('opacity-0');
+                    overlay.classList.add('opacity-100');
+                }));
+                setTimeout(() => {
+                    if (img.isConnected) img.src = nextSrc;
+                    overlay.remove();
+                }, 520);
+            };
+            pre.onerror = () => {};
+            pre.src = nextSrc;
         });
     }, 3000);
 }
