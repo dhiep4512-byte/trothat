@@ -76,6 +76,14 @@ function getSupabaseServerCreds(env) {
     return { sbUrl, sbKey };
 }
 
+function supabaseHeaders(sbKey, extra = {}) {
+    const h = { apikey: sbKey, ...extra };
+    if (sbKey && sbKey.startsWith('eyJ')) {
+        h.Authorization = 'Bearer ' + sbKey;
+    }
+    return h;
+}
+
 function checkRateLimit(bucket, ip, maxRequests, windowMs = 60000) {
     const now = Date.now();
     if (rateMap.size > 3000) {
@@ -284,7 +292,7 @@ async function getCachedPublicPayload(env, ctx) {
     }
 
     try {
-        const headers = { apikey: sbKey, Authorization: 'Bearer ' + sbKey };
+        const headers = supabaseHeaders(sbKey);
         const pageSize = 1000;
         let allRooms = [];
         for (let page = 0; page < 10; page++) {
@@ -405,12 +413,10 @@ async function handleLeadSubmit(request, env, url) {
         try {
             const ins = await fetch(sbUrl + '/rest/v1/leads', {
                 method: 'POST',
-                headers: {
-                    apikey: sbKey,
-                    Authorization: 'Bearer ' + sbKey,
+                headers: supabaseHeaders(sbKey, {
                     'Content-Type': 'application/json',
                     Prefer: 'return=minimal'
-                },
+                }),
                 body: JSON.stringify({ id: leadId, name, phone, district, budget, note, status: 'new' })
             });
             if (!ins.ok) return jsonResp({ ok: false, error: 'Không thể lưu yêu cầu lúc này.' }, 502);
@@ -452,12 +458,10 @@ async function handleContactEvent(request, env, url) {
 
     const { sbUrl, sbKey } = getSupabaseServerCreds(env);
     if (sbUrl && sbKey) {
-        const headers = {
-            apikey: sbKey,
-            Authorization: 'Bearer ' + sbKey,
+        const headers = supabaseHeaders(sbKey, {
             'Content-Type': 'application/json',
             Prefer: 'return=minimal'
-        };
+        });
         const logId = `cl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         await fetch(sbUrl + '/rest/v1/contact_logs', {
             method: 'POST',
@@ -502,11 +506,9 @@ async function handleRoomView(request, env, url) {
     if (sbUrl && sbKey) {
         await fetch(sbUrl + '/rest/v1/rpc/increment_room_view', {
             method: 'POST',
-            headers: {
-                apikey: sbKey,
-                Authorization: 'Bearer ' + sbKey,
+            headers: supabaseHeaders(sbKey, {
                 'Content-Type': 'application/json'
-            },
+            }),
             body: JSON.stringify({ p_room_id: roomId })
         }).catch(() => {});
     }
