@@ -285,10 +285,10 @@ async function getCachedPublicPayload(env, ctx) {
     const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
     const cacheKey = new Request(INTERNAL_CACHE_URL, { method: 'GET' });
     if (cache) {
-        const cached = await cache.match(cacheKey);
-        if (cached) {
-            try { return { data: await cached.json() }; } catch {}
-        }
+        try {
+            const cached = await cache.match(cacheKey);
+            if (cached) return { data: await cached.json() };
+        } catch {}
     }
 
     try {
@@ -299,7 +299,9 @@ async function getCachedPublicPayload(env, ctx) {
             const from = page * pageSize, to = from + pageSize - 1;
             const rUrl = sbUrl + '/rest/v1/rooms_public?select=' + encodeURIComponent(PUBLIC_ROOM_COLUMNS) + '&active=eq.true&order=created_at.desc';
             const rRes = await fetch(rUrl, { headers: { ...headers, Range: `${from}-${to}` } });
-            if (!rRes.ok) throw new Error('Supabase rooms fetch failed');
+            if (!rRes.ok) {
+                return { error: `Supabase rooms HTTP ${rRes.status}`, status: 502 };
+            }
             const chunk = await rRes.json();
             if (!Array.isArray(chunk) || !chunk.length) break;
             allRooms = allRooms.concat(chunk);
@@ -310,12 +312,14 @@ async function getCachedPublicPayload(env, ctx) {
         const payload = { ok: true, cachedAt: Date.now(), rooms: allRooms, settings: Array.isArray(settings) ? settings : [] };
 
         if (cache) {
-            const cacheResp = new Response(JSON.stringify(payload), {
-                status: 200,
-                headers: { 'Content-Type': 'application/json;charset=utf-8', 'Cache-Control': 'public, max-age=60' }
-            });
-            if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(cache.put(cacheKey, cacheResp));
-            else await cache.put(cacheKey, cacheResp);
+            try {
+                const cacheResp = new Response(JSON.stringify(payload), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json;charset=utf-8', 'Cache-Control': 'public, max-age=60' }
+                });
+                if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(cache.put(cacheKey, cacheResp));
+                else await cache.put(cacheKey, cacheResp);
+            } catch {}
         }
         return { data: payload };
     } catch {

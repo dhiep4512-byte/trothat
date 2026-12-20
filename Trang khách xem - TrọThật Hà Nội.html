@@ -595,6 +595,10 @@ async function fetchPublicDataFromServer() {
             return true;
         }
         if (res.status === 429) showToast(d.error || 'Bạn thao tác quá nhanh, vui lòng thử lại sau 1 phút.', 'error');
+        else if (!res.ok) {
+            const el = document.getElementById('resultCountText');
+            if (el) el.textContent = d.error ? `Lỗi tải dữ liệu: ${d.error}` : `Không tải được danh sách phòng (${res.status})`;
+        }
     } catch {}
     return false;
 }
