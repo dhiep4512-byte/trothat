@@ -142,6 +142,27 @@ function toBase64Url(bytes) {
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
+function fromBase64Url(str) {
+    const pad = '='.repeat((4 - (str.length % 4)) % 4);
+    const b64 = (String(str || '') + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+
+function concatBytes(...arrays) {
+    let total = 0;
+    for (const a of arrays) total += a.length;
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const a of arrays) {
+        out.set(a, offset);
+        offset += a.length;
+    }
+    return out;
+}
+
 function timingSafeEqualStr(a, b) {
     if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
     let diff = 0;
@@ -307,8 +328,19 @@ async function getCachedPublicPayload(env, ctx) {
             allRooms = allRooms.concat(chunk);
             if (chunk.length < pageSize) break;
         }
-        const sRes = await fetch(sbUrl + '/rest/v1/app_settings?select=key,value&key=in.(contact,watermark)', { headers });
+        const [sRes, stRes] = await Promise.all([
+            fetch(sbUrl + '/rest/v1/app_settings?select=key,value&key=in.(contact,watermark)', { headers }),
+            fetch(sbUrl + '/rest/v1/room_stats?select=room_id,views', { headers }).catch(() => null)
+        ]);
         const settings = sRes.ok ? await sRes.json() : [];
+        const statRows = stRes && stRes.ok ? await stRes.json().catch(() => []) : [];
+        const viewMap = {};
+        if (Array.isArray(statRows)) {
+            for (const row of statRows) {
+                if (row && row.room_id) viewMap[row.room_id] = Number(row.views) || 0;
+            }
+        }
+        allRooms = allRooms.map(r => ({ ...r, views: viewMap[r.id] || 0 }));
         const payload = { ok: true, cachedAt: Date.now(), rooms: allRooms, settings: Array.isArray(settings) ? settings : [] };
 
         if (cache) {
@@ -325,6 +357,14 @@ async function getCachedPublicPayload(env, ctx) {
     } catch {
         return { error: 'Upstream unavailable', status: 502 };
     }
+}
+
+async function purgePublicCache() {
+    const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+    if (!cache) return;
+    try {
+        await cache.delete(new Request(INTERNAL_CACHE_URL, { method: 'GET' }));
+    } catch {}
 }
 
 async function handlePublicData(request, env, ctx, url) {
@@ -519,6 +559,275 @@ async function handleRoomView(request, env, url) {
     return jsonResp({ ok: true }, 200);
 }
 
+const SW_FALLBACK_JS = `self.addEventListener('install', (e) => { self.skipWaiting(); });
+self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { try { data = { body: event.data ? event.data.text() : '' }; } catch { data = {}; } }
+    const title = data.title || 'TrọThật Hà Nội — Phòng mới vừa đăng!';
+    const options = { body: data.body || 'Bấm để xem phòng mới phù hợp với bạn.', tag: data.tag || 'trothat-new-room', renotify: true, data: { url: data.url || '/' } };
+    event.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const targetPath = (event.notification.data && event.notification.data.url) || '/';
+    const targetUrl = new URL(targetPath, self.location.origin).href;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+        for (const c of list) {
+            if (c.url.startsWith(self.location.origin) && 'focus' in c) {
+                if ('navigate' in c) c.navigate(targetUrl);
+                return c.focus();
+            }
+        }
+        if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    }));
+});`;
+
+let cachedVapidConfig = null;
+
+async function getOrCreateVapidKeys(env) {
+    const envPub = String(env.VAPID_PUBLIC_KEY || '').trim();
+    const envPrivJwkStr = String(env.VAPID_PRIVATE_JWK || '').trim();
+    if (envPub && envPrivJwkStr) {
+        try {
+            const jwk = JSON.parse(envPrivJwkStr);
+            return { publicKey: envPub, jwk };
+        } catch {}
+    }
+    if (cachedVapidConfig) return cachedVapidConfig;
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (!sbUrl || !sbKey) return null;
+    try {
+        const res = await fetch(sbUrl + '/rest/v1/app_settings?select=value&key=eq.vapid_keys', {
+            headers: supabaseHeaders(sbKey)
+        });
+        if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows[0] && rows[0].value && rows[0].value.publicKey && rows[0].value.jwk) {
+                cachedVapidConfig = rows[0].value;
+                return cachedVapidConfig;
+            }
+        }
+        const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+        const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+        const pubRaw = concatBytes(new Uint8Array([0x04]), fromBase64Url(jwk.x), fromBase64Url(jwk.y));
+        const val = { publicKey: toBase64Url(pubRaw), jwk };
+        await fetch(sbUrl + '/rest/v1/app_settings?on_conflict=key', {
+            method: 'POST',
+            headers: supabaseHeaders(sbKey, {
+                'Content-Type': 'application/json',
+                Prefer: 'resolution=merge-duplicates,return=minimal'
+            }),
+            body: JSON.stringify({ key: 'vapid_keys', value: val, updated_at: new Date().toISOString() })
+        }).catch(() => {});
+        cachedVapidConfig = val;
+        return cachedVapidConfig;
+    } catch {
+        return null;
+    }
+}
+
+async function hmacSha256(keyBytes, dataBytes) {
+    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, dataBytes);
+    return new Uint8Array(sig);
+}
+
+async function buildVapidAuthHeader(endpoint, vapid) {
+    const aud = new URL(endpoint).origin;
+    const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+    const te = new TextEncoder();
+    const hdr = toBase64Url(te.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+    const pay = toBase64Url(te.encode(JSON.stringify({ aud, exp, sub: 'mailto:admin@trothat.vn' })));
+    const unsigned = `${hdr}.${pay}`;
+    const privKey = await crypto.subtle.importKey('jwk', vapid.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const sigBuf = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privKey, te.encode(unsigned));
+    const jwt = `${unsigned}.${toBase64Url(new Uint8Array(sigBuf))}`;
+    return `vapid t=${jwt}, k=${vapid.publicKey}`;
+}
+
+async function encryptWebPushPayload(sub, payloadText) {
+    const te = new TextEncoder();
+    const uaPublic = fromBase64Url(sub.p256dh);
+    const authSecret = fromBase64Url(sub.auth);
+    const uaPubKey = await crypto.subtle.importKey('raw', uaPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const asKeys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const asPublic = new Uint8Array(await crypto.subtle.exportKey('raw', asKeys.publicKey));
+    const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaPubKey }, asKeys.privateKey, 256));
+
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const prkKey = await hmacSha256(authSecret, sharedSecret);
+    const keyInfo = concatBytes(te.encode('WebPush: info\0'), uaPublic, asPublic, new Uint8Array([1]));
+    const ikm = await hmacSha256(prkKey, keyInfo);
+
+    const prk = await hmacSha256(salt, ikm);
+    const cekFull = await hmacSha256(prk, concatBytes(te.encode('Content-Encoding: aes128gcm\0'), new Uint8Array([1])));
+    const cek = cekFull.slice(0, 16);
+    const nonceFull = await hmacSha256(prk, concatBytes(te.encode('Content-Encoding: nonce\0'), new Uint8Array([1])));
+    const nonce = nonceFull.slice(0, 12);
+
+    const plaintext = concatBytes(te.encode(payloadText), new Uint8Array([2]));
+    const aesKey = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
+    const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aesKey, plaintext));
+
+    const rs = new Uint8Array(4);
+    new DataView(rs.buffer).setUint32(0, 4096, false);
+    const header = concatBytes(salt, rs, new Uint8Array([asPublic.length]), asPublic);
+    return concatBytes(header, ciphertext);
+}
+
+async function sendWebPushNotification(sub, payloadObj, vapid) {
+    const bodyBytes = await encryptWebPushPayload(sub, JSON.stringify(payloadObj));
+    const authHeader = await buildVapidAuthHeader(sub.endpoint, vapid);
+    const res = await fetch(sub.endpoint, {
+        method: 'POST',
+        headers: {
+            'Authorization': authHeader,
+            'Content-Encoding': 'aes128gcm',
+            'Content-Type': 'application/octet-stream',
+            'TTL': '86400',
+            'Urgency': 'high'
+        },
+        body: bodyBytes
+    });
+    return { status: res.status, ok: res.ok };
+}
+
+async function handlePushSubscribe(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, true)) {
+        return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    }
+    const ip = getClientIp(request);
+    if (!checkRateLimit('push-sub', ip, 15, 60000)) {
+        return jsonResp({ ok: false, error: 'Too many requests' }, 429);
+    }
+    const turnstile = getTurnstileConfig(env);
+    if (turnstile.enabled && !(await verifyGateCookie(request, env))) {
+        return jsonResp({ ok: false, requireCaptcha: true, error: 'Captcha required' }, 403);
+    }
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+    const sub = (parsed.body && parsed.body.subscription) || parsed.body || {};
+    const endpoint = String(sub.endpoint || '').trim();
+    const p256dh = String((sub.keys && sub.keys.p256dh) || '').trim();
+    const auth = String((sub.keys && sub.keys.auth) || '').trim();
+    if (!/^https:\/\/.{10,990}$/i.test(endpoint) || p256dh.length < 10 || auth.length < 10) {
+        return jsonResp({ ok: false, error: 'Invalid push subscription' }, 400);
+    }
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (!sbUrl || !sbKey) return jsonResp({ ok: false, error: 'Supabase env not configured' }, 503);
+
+    const ua = String(request.headers.get('User-Agent') || '').slice(0, 250);
+    try {
+        const res = await fetch(sbUrl + '/rest/v1/push_subscriptions?on_conflict=endpoint', {
+            method: 'POST',
+            headers: supabaseHeaders(sbKey, {
+                'Content-Type': 'application/json',
+                Prefer: 'resolution=merge-duplicates,return=minimal'
+            }),
+            body: JSON.stringify({ endpoint, p256dh, auth, user_agent: ua })
+        });
+        if (!res.ok) return jsonResp({ ok: false, error: 'Chưa thể lưu đăng ký thông báo (kiểm tra bảng push_subscriptions)' }, 502);
+        return jsonResp({ ok: true }, 200);
+    } catch {
+        return jsonResp({ ok: false, error: 'Upstream unavailable' }, 502);
+    }
+}
+
+async function handlePushUnsubscribe(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, true)) {
+        return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    }
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+    const endpoint = String((parsed.body && parsed.body.endpoint) || '').trim();
+    if (!endpoint) return jsonResp({ ok: true }, 200);
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (sbUrl && sbKey) {
+        await fetch(sbUrl + '/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(endpoint), {
+            method: 'DELETE',
+            headers: supabaseHeaders(sbKey)
+        }).catch(() => {});
+    }
+    return jsonResp({ ok: true }, 200);
+}
+
+async function handleNotifyNewRoom(request, env, url) {
+    if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
+    if (!isAllowedSameOrigin(request, url, true)) return jsonResp({ ok: false, error: 'Forbidden origin' }, 403);
+    const isAdmin = await verifyAdminJwt(request, env);
+    if (!isAdmin) return jsonResp({ ok: false, error: 'Unauthorized' }, 401);
+
+    await purgePublicCache();
+
+    const parsed = await readJsonBody(request);
+    if (parsed.error) return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+    const roomList = Array.isArray(parsed.body && parsed.body.rooms) ? parsed.body.rooms.slice(0, 20) : [];
+    if (!roomList.length) return jsonResp({ ok: true, sent: 0, totalSubscribers: 0, cachePurged: true }, 200);
+
+    const vapid = await getOrCreateVapidKeys(env);
+    const { sbUrl, sbKey } = getSupabaseServerCreds(env);
+    if (!vapid || !sbUrl || !sbKey) {
+        return jsonResp({ ok: true, sent: 0, totalSubscribers: 0, cachePurged: true }, 200);
+    }
+
+    let subs = [];
+    try {
+        const sRes = await fetch(sbUrl + '/rest/v1/push_subscriptions?select=endpoint,p256dh,auth&limit=1000', {
+            headers: supabaseHeaders(sbKey)
+        });
+        if (sRes.ok) subs = await sRes.json();
+    } catch { subs = []; }
+
+    if (!Array.isArray(subs) || !subs.length) {
+        return jsonResp({ ok: true, sent: 0, totalSubscribers: 0, cachePurged: true }, 200);
+    }
+
+    const first = roomList[0] || {};
+    const count = roomList.length;
+    const priceTxt = first.price ? `${Number(first.price).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr/th` : '';
+    const payload = count === 1
+        ? {
+            title: `🏠 Phòng mới ${String(first.code || '').slice(0, 20)}${priceTxt ? ` • ${priceTxt}` : ''}`,
+            body: `${String(first.title || 'Phòng mới vừa đăng').slice(0, 90)} — ${String(first.publicAddress || '')}, ${String(first.district || '')}`.replace(/\s+/g, ' ').trim(),
+            url: `/?phong=${encodeURIComponent(String(first.code || ''))}`,
+            tag: `room-${String(first.code || Date.now())}`
+        }
+        : {
+            title: `🏠 ${count} phòng mới vừa lên kệ trên TrọThật!`,
+            body: `Mới nhất: ${String(first.code || '')}${priceTxt ? ` (${priceTxt})` : ''} - ${String(first.district || 'Hà Nội')} và ${count - 1} phòng khác`,
+            url: '/',
+            tag: `rooms-batch-${Date.now()}`
+        };
+
+    let sent = 0, failed = 0;
+    const expiredEndpoints = [];
+    const batchSize = 25;
+    for (let i = 0; i < subs.length; i += batchSize) {
+        const batch = subs.slice(i, i + batchSize);
+        const results = await Promise.allSettled(batch.map(async (sub) => {
+            const r = await sendWebPushNotification(sub, payload, vapid);
+            if (r.ok) sent++;
+            else {
+                failed++;
+                if (r.status === 404 || r.status === 410) expiredEndpoints.push(sub.endpoint);
+            }
+        }));
+        results.forEach(res => { if (res.status === 'rejected') failed++; });
+    }
+
+    for (const ep of expiredEndpoints) {
+        await fetch(sbUrl + '/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(ep), {
+            method: 'DELETE',
+            headers: supabaseHeaders(sbKey)
+        }).catch(() => {});
+    }
+
+    return jsonResp({ ok: true, sent, failed, totalSubscribers: subs.length, cachePurged: true }, 200);
+}
+
 async function handleLegacyNotify(request, env, url) {
     if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
     const origin = request.headers.get('Origin');
@@ -581,13 +890,37 @@ export default {
             ));
         }
 
+        if (url.pathname === '/sw.js') {
+            try {
+                const assetSw = await env.ASSETS.fetch(request);
+                if (assetSw && assetSw.ok) {
+                    return withSecurityHeaders(assetSw, {
+                        'Content-Type': 'application/javascript;charset=utf-8',
+                        'Cache-Control': 'no-cache',
+                        'Service-Worker-Allowed': '/'
+                    });
+                }
+            } catch {}
+            return withSecurityHeaders(new Response(SW_FALLBACK_JS, {
+                status: 200,
+                headers: {
+                    'Content-Type': 'application/javascript;charset=utf-8',
+                    'Cache-Control': 'no-cache',
+                    'Service-Worker-Allowed': '/'
+                }
+            }));
+        }
+
         if (url.pathname === '/api/config') {
             if (request.method !== 'GET') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
             const turnstile = getTurnstileConfig(env);
+            const vapid = await getOrCreateVapidKeys(env);
             return jsonResp({
                 ok: true,
                 captchaEnabled: turnstile.enabled,
-                turnstileSiteKey: turnstile.enabled ? turnstile.siteKey : ''
+                turnstileSiteKey: turnstile.enabled ? turnstile.siteKey : '',
+                pushEnabled: Boolean(vapid && vapid.publicKey),
+                vapidPublicKey: vapid && vapid.publicKey ? vapid.publicKey : ''
             }, 200);
         }
 
@@ -596,6 +929,9 @@ export default {
         if (url.pathname === '/api/lead') return handleLeadSubmit(request, env, url);
         if (url.pathname === '/api/contact') return handleContactEvent(request, env, url);
         if (url.pathname === '/api/view') return handleRoomView(request, env, url);
+        if (url.pathname === '/api/push-subscribe') return handlePushSubscribe(request, env, url);
+        if (url.pathname === '/api/push-unsubscribe') return handlePushUnsubscribe(request, env, url);
+        if (url.pathname === '/api/notify-new-room') return handleNotifyNewRoom(request, env, url);
         if (url.pathname === '/api/notify') return handleLegacyNotify(request, env, url);
 
         const assetResp = await env.ASSETS.fetch(request);

@@ -18,18 +18,20 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 900: '#134e4a' },
-                        accent: { 500: '#f97316', 600: '#ea580c' }
-                    }
-                }
-            }
-        };
         window.BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
         window.FALLBACK_ROOM_IMG = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80';
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 900: '#134e4a' },
+                            accent: { 500: '#f97316', 600: '#ea580c' }
+                        }
+                    }
+                }
+            };
+        }
         window.handleImgError = function (img) {
             if (!img) return;
             const current = img.getAttribute('src') || '';
@@ -848,6 +850,12 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả chi tiết</label>
                     <textarea id="fDesc" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-brand-600"></textarea>
                 </div>
+                <div id="fNotifyVisitorsWrap" class="p-3 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-bold text-brand-900 cursor-pointer">
+                        <input id="fNotifyVisitors" type="checkbox" checked class="w-4 h-4 accent-brand-600 rounded">
+                        <span><i class="fa-solid fa-bell text-brand-600 mr-1"></i>Tự động gửi thông báo cho khách đã vào trang khi đăng phòng mới</span>
+                    </label>
+                </div>
             </div>
             <div class="p-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
                 <button type="button" onclick="openRoomPreviewFromForm()"
@@ -1224,6 +1232,58 @@ function openConfirmModal(msg, onOk) {
 function closeConfirmModal() {
     confirmModalAction = null;
     document.getElementById('confirmModal').classList.add('hidden');
+}
+function getRoomSeedBaseViews(room) {
+    const str = String((room && (room.id || room.code)) || 'room');
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return 80 + ((h >>> 0) % 26);
+}
+function getDisplayedRoomViews(room) {
+    if (!room) return 0;
+    const realViews = Math.max(0, Number(room.views) || 0);
+    const targetBase = getRoomSeedBaseViews(room);
+    const created = Number(room.createdAt) || 0;
+    if (!created) return targetBase + realViews;
+    const elapsed = Math.max(0, Date.now() - created);
+    const tenMin = 10 * 60 * 1000;
+    const autoViews = elapsed >= tenMin ? targetBase : Math.floor((elapsed / tenMin) * targetBase);
+    return autoViews + realViews;
+}
+async function notifyVisitorsNewRooms(newRoomsList) {
+    const list = (Array.isArray(newRoomsList) ? newRoomsList : []).filter(r => r && r.active);
+    if (!list.length) return;
+    if (isLiveMode && supabaseClient) {
+        try {
+            const { data: sessionData } = await supabaseClient.auth.getSession();
+            const accessToken = sessionData?.session?.access_token || '';
+            if (!accessToken) return;
+            const res = await fetch('/api/notify-new-room', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    rooms: list.slice(0, 20).map(r => ({
+                        id: r.id,
+                        code: r.code,
+                        title: r.title,
+                        price: r.price,
+                        district: r.district,
+                        publicAddress: r.publicAddress
+                    }))
+                })
+            });
+            const d = await res.json().catch(() => ({}));
+            if (res.ok && d.ok && d.sent > 0) {
+                showToast(`Đã gửi thông báo đẩy tới ${d.sent} khách đăng ký!`, 'info');
+            }
+        } catch {}
+    }
 }
 function formatPrice(val) {
     const n = Number(val) || 0;
@@ -1830,7 +1890,10 @@ function renderAdminRooms() {
                 </div>
             </td>
             <td class="p-3 text-center">
-                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-extrabold text-xs">${r.views || 0}</span>
+                <div class="inline-flex flex-col items-center">
+                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-extrabold text-xs">${r.views || 0}</span>
+                    <span class="text-[10px] text-slate-400 mt-0.5">Khách thấy: ${getDisplayedRoomViews(r)}</span>
+                </div>
             </td>
             <td class="p-3 text-center">
                 <div class="flex flex-col items-center gap-1">
@@ -1881,7 +1944,7 @@ function renderAdminRooms() {
                     <span class="font-bold">${r.availableCount || 0} trống</span>
                     <button onclick="adjustAvail('${sid}', 1)" class="w-6 h-6 rounded bg-slate-100 font-bold">+</button>
                 </div>
-                ${isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 Quá hạn ${d} ngày</span>` : `<span class="text-slate-500">👁 ${r.views || 0} xem</span>`}
+                ${isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 Quá hạn ${d} ngày</span>` : `<span class="text-slate-500">👁 ${r.views || 0} thật (${getDisplayedRoomViews(r)} hiển thị)</span>`}
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
                 <button onclick="markRoomChecked('${sid}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ Check</button>
@@ -2045,6 +2108,7 @@ async function duplicateRoom(id) {
     rooms.unshift(copy);
     renderAdminRooms();
     showToast(`Đã nhân bản thành ${copy.code}!`);
+    if (copy.active) notifyVisitorsNewRooms([copy]);
 }
 function deleteRoom(id) {
     openConfirmModal('Bạn chắc chắn muốn xóa phòng này khỏi kho?', async () => {
@@ -2133,6 +2197,12 @@ function openRoomForm(id = null) {
     document.getElementById('fEv').checked = r ? !!r.ev : true;
     document.getElementById('fFurniture').value = r ? (r.furniture || '') : 'Giường, tủ, điều hòa, nóng lạnh, tủ lạnh, bếp từ, máy giặt, PCCC chuẩn';
     document.getElementById('fDesc').value = r ? (r.desc || '') : '';
+    const notifyWrap = document.getElementById('fNotifyVisitorsWrap');
+    const notifyCb = document.getElementById('fNotifyVisitors');
+    if (notifyWrap && notifyCb) {
+        notifyWrap.classList.toggle('hidden', Boolean(r));
+        notifyCb.checked = !r;
+    }
 
     formImages = r && r.images ? [...r.images] : [];
     renderFormImagesPreview();
@@ -2738,6 +2808,9 @@ async function saveRoomForm(e) {
         closeRoomForm();
         renderAdminRooms();
         showToast(isNew ? `Đã đăng phòng mới ${payload.code}!` : `Đã cập nhật phòng ${payload.code}!`);
+        if (isNew && fullRoom.active && document.getElementById('fNotifyVisitors')?.checked) {
+            notifyVisitorsNewRooms([fullRoom]);
+        }
     } finally {
         btn.disabled = false;
     }
@@ -3040,6 +3113,7 @@ async function importSheetRows() {
     const btn = document.getElementById('btnSheetImportRun');
     btn.disabled = true;
     let added = 0, updated = 0, skipped = 0;
+    const newlyAddedRooms = [];
 
     try {
         for (const cols of parsedRows) {
@@ -3165,6 +3239,7 @@ async function importSheetRows() {
                     await supabaseClient.from('rooms_private').upsert(toDbPrivate(item));
                 }
                 rooms.unshift(item);
+                newlyAddedRooms.push(item);
                 added++;
             }
         }
@@ -3173,6 +3248,7 @@ async function importSheetRows() {
         document.getElementById('sheetRawInput').value = '';
         renderAdminRooms();
         showToast(`Hoàn tất! Thêm mới ${added} phòng, cập nhật ${updated} phòng trùng mã${skipped ? ` (bỏ qua ${skipped} dòng trống)` : ''}.`);
+        if (newlyAddedRooms.length) notifyVisitorsNewRooms(newlyAddedRooms);
     } finally {
         btn.disabled = false;
     }

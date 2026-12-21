@@ -126,8 +126,19 @@ begin
     on conflict (room_id) do update set contacts = public.room_stats.contacts + 1;
 end; $$;
 
+create table if not exists public.push_subscriptions (
+    endpoint text primary key check (length(endpoint) between 10 and 1000),
+    p256dh text not null check (length(p256dh) between 10 and 300),
+    auth text not null check (length(auth) between 10 and 200),
+    user_agent text default '' check (length(coalesce(user_agent, '')) <= 250),
+    created_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "push_subs_admin_only" on public.push_subscriptions;
+create policy "push_subs_admin_only" on public.push_subscriptions for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
 -- Khóa chặt quyền `anon` để chống gọi thẳng Supabase REST API (chống quét dữ liệu & spam)
-revoke all on public.rooms_public, public.rooms_private, public.room_stats, public.leads, public.contact_logs, public.app_settings, public.admin_users from anon;
+revoke all on public.rooms_public, public.rooms_private, public.room_stats, public.leads, public.contact_logs, public.app_settings, public.admin_users, public.push_subscriptions from anon;
 revoke execute on function public.increment_room_view(text), public.increment_room_contact(text) from public, anon;
 
 -- Cấp quyền cho Admin (`authenticated` - bị lọc qua RLS is_admin()) và Worker (`service_role`)
@@ -139,6 +150,7 @@ grant select, insert, update, delete on
     public.room_stats,
     public.leads,
     public.contact_logs,
-    public.app_settings
+    public.app_settings,
+    public.push_subscriptions
 to authenticated, service_role;
 grant execute on function public.increment_room_view(text), public.increment_room_contact(text) to authenticated, service_role;

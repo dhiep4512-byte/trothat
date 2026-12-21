@@ -30,18 +30,20 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
     <script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 900: '#134e4a' },
-                        accent: { 500: '#f97316', 600: '#ea580c' }
-                    }
-                }
-            }
-        };
         window.BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
         window.FALLBACK_ROOM_IMG = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80';
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 900: '#134e4a' },
+                            accent: { 500: '#f97316', 600: '#ea580c' }
+                        }
+                    }
+                }
+            };
+        }
         window.handleImgError = function (img) {
             if (!img) return;
             const current = img.getAttribute('src') || '';
@@ -120,12 +122,32 @@
                     <div class="text-[10px] text-slate-500 hidden sm:block leading-none">Phòng thật • Giá thật • Bản đồ 12 quận</div>
                 </div>
             </button>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2 relative">
+                <button id="notifNavBtn" onclick="toggleNotifPanel()" title="Thông báo phòng mới" class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center shadow-sm transition">
+                    <i class="fa-regular fa-bell text-sm"></i>
+                    <span id="notifBadge" class="hidden -top-1 -right-1 absolute min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                </button>
+                <button id="compareNavBtn" onclick="openCompareModal()" class="relative inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition">
+                    <i class="fa-solid fa-scale-balanced text-brand-600"></i>
+                    <span class="hidden xs:inline sm:inline">So sánh</span>
+                    <span id="compareCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white">0</span>
+                </button>
                 <button id="savedNavBtn" onclick="toggleSavedView()" class="relative inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
                     <i class="fa-regular fa-heart text-white"></i>
                     <span>Đã lưu</span>
                     <span id="savedCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
                 </button>
+                <div id="notifPanel" class="hidden absolute right-0 top-11 w-[calc(100vw-20px)] max-w-sm bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-xs sm:text-sm text-slate-900"><i class="fa-solid fa-bell text-brand-600 mr-1.5"></i>Thông báo phòng mới</span>
+                        <button id="notifPushToggleBtn" onclick="enablePushNotifications(true)" class="px-2.5 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">Bật thông báo đẩy</button>
+                    </div>
+                    <div id="notifPanelList" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                    <div id="notifPanelFooter" class="hidden px-4 py-2 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-[11px]">
+                        <button onclick="markAllNotifsRead()" class="font-bold text-brand-700 hover:underline">Đánh dấu đã xem</button>
+                        <button onclick="clearNotifHistory()" class="font-semibold text-slate-500 hover:text-rose-600">Xóa lịch sử</button>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
@@ -188,6 +210,32 @@
         </div>
     </section>
 
+    <div id="pushPromptBar" class="hidden bg-brand-50 border-b border-brand-200">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-brand-900 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-bell text-brand-600 animate-bounce"></i>
+                <span>Nhận thông báo tự động ngay khi TrọThật đăng phòng mới!</span>
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+                <button onclick="enablePushNotifications(false)" class="px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">Bật thông báo</button>
+                <button onclick="dismissPushPrompt()" class="px-2.5 py-1.5 rounded-full text-slate-500 hover:text-slate-800 text-xs font-semibold">Để sau</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="newRoomAlertBanner" class="hidden bg-amber-50 border-b border-amber-200">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-amber-900 text-xs sm:text-sm font-bold">
+                <span class="px-2 py-0.5 rounded-full bg-accent-500 text-white text-[10px] font-extrabold">MỚI</span>
+                <span id="newRoomAlertText">Có phòng mới vừa được đăng!</span>
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+                <button onclick="viewLatestNewRooms()" class="px-3 py-1 rounded-full bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-sm transition">Xem phòng mới</button>
+                <button onclick="dismissNewRoomAlert()" class="w-7 h-7 rounded-full hover:bg-amber-200/60 text-amber-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+    </div>
+
     <div id="savedBanner" class="hidden bg-rose-50 border-b border-rose-200">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2 text-rose-800 text-sm font-semibold"><i class="fa-solid fa-heart text-rose-500"></i><span id="savedBannerText">Đang xem danh sách phòng bạn đã lưu</span></div>
@@ -231,7 +279,7 @@
         </div>
     </footer>
 
-    <div id="detailModal" onclick="if(event.target===this) closeDetailModal()" class="hidden fixed inset-0 z-[1100] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="detailModal" onclick="if(event.target===this) closeDetailModal()" class="hidden fixed inset-0 z-[1130] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full sm:max-w-4xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
             <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white sticky top-0 z-20">
                 <div class="flex items-center gap-2 min-w-0">
@@ -239,6 +287,7 @@
                     <h2 id="detailTitle" class="font-bold text-slate-900 text-sm sm:text-base truncate">Tiêu đề phòng</h2>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="detailCompareBtn" onclick="toggleCompareCurrentDetail()" title="Thêm vào so sánh" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-slate-200 hover:bg-brand-50 text-xs font-semibold text-slate-700"><i class="fa-solid fa-scale-balanced text-brand-600"></i><span class="hidden sm:inline">So sánh</span></button>
                     <button onclick="copyCurrentRoomLink()" title="Sao chép link phòng" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"><i class="fa-solid fa-link"></i><span class="hidden sm:inline">Copy link</span></button>
                     <button id="detailSaveBtn" onclick="toggleSaveCurrentDetail()" class="w-9 h-9 rounded-full border border-slate-200 hover:bg-rose-50 flex items-center justify-center text-slate-600"><i class="fa-regular fa-heart"></i></button>
                     <button onclick="closeDetailModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -270,7 +319,10 @@
                     <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Tình trạng</div><div id="detailAvail" class="text-base font-bold text-emerald-800 mt-0.5">Còn 2 phòng</div></div>
                 </div>
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div class="flex items-start gap-2 text-sm text-slate-800 font-semibold"><i class="fa-solid fa-location-dot text-brand-600 mt-1"></i><span id="detailAddress">Ngõ 105 Tân Xuân, Bắc Từ Liêm</span></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-start gap-2 text-sm text-slate-800 font-semibold"><i class="fa-solid fa-location-dot text-brand-600 mt-1"></i><span id="detailAddress">Ngõ 105 Tân Xuân, Bắc Từ Liêm</span></div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0"><i class="fa-regular fa-eye text-brand-600"></i><span id="detailViews">0</span> lượt xem</span>
+                    </div>
                     <p id="detailDesc" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -294,6 +346,32 @@
             <div id="lightboxCounter" class="absolute -bottom-9 left-1/2 -translate-x-1/2 text-white/90 text-sm font-bold">1 / 1</div>
         </div>
         <button onclick="stepLightbox(1)" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg z-20"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <div id="compareModal" onclick="if(event.target===this) closeCompareModal()" class="hidden fixed inset-0 z-[1110] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-5xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+            <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><i class="fa-solid fa-scale-balanced"></i></div>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">So sánh phòng chi tiết</h3>
+                        <p class="text-[11px] text-slate-500">So sánh tối đa 4 phòng cạnh nhau về giá, diện tích, phí dịch vụ và tiện ích</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearCompareRooms()" class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">Xóa tất cả</button>
+                    <button onclick="closeCompareModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+            <div id="compareModalBody" class="overflow-auto flex-1 p-4 sm:p-6"></div>
+            <div id="compareModalFooter" class="px-4 sm:px-6 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-slate-500 font-medium">Mẹo: Bấm vào ảnh hoặc mã phòng để xem chi tiết đầy đủ</span>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button onclick="sendComparedRoomsVia('zalo')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0068FF] hover:bg-[#0055d4] text-white text-xs font-bold shadow transition"><i class="fa-solid fa-comment-dots"></i> Hỏi các phòng này qua Zalo</button>
+                    <button onclick="sendComparedRoomsVia('messenger')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0084FF] to-[#A033FF] text-white text-xs font-bold shadow transition"><i class="fa-brands fa-facebook-messenger"></i> Gửi Messenger</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div id="needRoomModal" onclick="if(event.target===this) closeNeedRoomModal()" class="hidden fixed inset-0 z-[1150] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
@@ -345,16 +423,17 @@ const PROD_CONFIG = {
     zaloPhone: '0888596470',
     messengerUrl: 'https://m.me/trothat'
 };
-const STORAGE_KEYS = { rooms: 'pdhn_rooms_v5', leads: 'pdhn_leads_v5', saved: 'pdhn_saved_v5', watermark: 'pdhn_wm_v5', contact: 'pdhn_contact_v5', logs: 'pdhn_contact_logs_v5', deploy: 'pdhn_deploy_v1', publicCache: 'tr_public_cache_v1' };
+const STORAGE_KEYS = { rooms: 'pdhn_rooms_v5', leads: 'pdhn_leads_v5', saved: 'pdhn_saved_v5', compare: 'pdhn_compare_v5', watermark: 'pdhn_wm_v5', contact: 'pdhn_contact_v5', logs: 'pdhn_contact_logs_v5', deploy: 'pdhn_deploy_v1', publicCache: 'tr_public_cache_v1', knownRooms: 'tr_known_rooms_v1', recentNotifs: 'tr_recent_notifs_v1', pushDismissed: 'tr_push_dismissed_v1', viewDeltas: 'tr_view_deltas_v1' };
 const SAMPLE_IMGS = ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80','https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80','https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80'];
 function daysAgoTs(d) { return Date.now() - d * 86400000; }
 function todayKey() { return new Date().toISOString().slice(0, 10); }
 const PUBLIC_FALLBACK_ROOMS = [
-    { id: 'r1', code: 'TX325', title: 'Studio ban công rộng full nội thất mới 100%', district: 'Bắc Từ Liêm', publicAddress: 'Ngõ 105 Tân Xuân, Xuân Đỉnh', price: 3.8, area: 26, type: 'Studio', availableCount: 3, active: true, lat: 21.0738, lng: 105.7852, images: [SAMPLE_IMGS[0], SAMPLE_IMGS[1]], videoUrl: '', fees: { elec: '3.800đ/số', water: '30k/khối', internet: '100k/phòng', service: '150k/người' }, elevator: true, balcony: true, noOwner: true, pet: false, ev: true, furniture: 'Full nội thất, PCCC chuẩn', desc: 'Phòng mới tinh, khóa vân tay 2 lớp.', createdAt: daysAgoTs(2) }
+    { id: 'r1', code: 'TX325', title: 'Studio ban công rộng full nội thất mới 100%', district: 'Bắc Từ Liêm', publicAddress: 'Ngõ 105 Tân Xuân, Xuân Đỉnh', price: 3.8, area: 26, type: 'Studio', availableCount: 3, active: true, lat: 21.0738, lng: 105.7852, images: [SAMPLE_IMGS[0], SAMPLE_IMGS[1]], videoUrl: '', fees: { elec: '3.800đ/số', water: '30k/khối', internet: '100k/phòng', service: '150k/người' }, elevator: true, balcony: true, noOwner: true, pet: false, ev: true, furniture: 'Full nội thất, PCCC chuẩn', desc: 'Phòng mới tinh, khóa vân tay 2 lớp.', views: 0, createdAt: daysAgoTs(2) }
 ];
 const isHttpHosted = window.location.protocol === 'http:' || window.location.protocol === 'https:';
-let rooms = [], savedIds = [];
-let captchaConfig = { enabled: false, siteKey: '' };
+let rooms = [], savedIds = [], compareIds = [], recentNotifs = [];
+let captchaConfig = { enabled: false, siteKey: '' }, pushConfig = { enabled: false, vapidPublicKey: '' };
+let swRegistration = null, roomPollTimer = null, viewTickTimer = null, latestNewRoomIds = [];
 let gateWidgetId = null, leadWidgetId = null, leadCaptchaToken = '';
 let watermarkConfig = { enabled: true, logoDataUrl: '', text: 'TrọThật.vn', position: 'bottom-right', opacity: 0.75 };
 let contactConfig = { zaloPhone: PROD_CONFIG.zaloPhone, messengerUrl: PROD_CONFIG.messengerUrl };
@@ -375,7 +454,7 @@ function showToast(msg, type = 'success') { const w = document.getElementById('t
 function copyText(t) { return navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve(); }
 function normalizeMessengerUrl(raw) { let s = String(raw || '').trim(); if (!s) return 'https://m.me/trothat'; if (/^https?:\/\//i.test(s)) { try { const u = new URL(s), h = u.hostname.toLowerCase(); if (h === 'm.me' || h === 'www.m.me') return 'https://m.me/' + encodeURIComponent(u.pathname.replace(/^\/+/, '').split('/')[0] || 'trothat'); if (h === 'facebook.com' || h === 'www.facebook.com' || h === 'm.facebook.com') { const id = u.searchParams.get('id'); if (u.pathname.includes('profile.php') && id) return 'https://m.me/' + id; const slug = u.pathname.replace(/^\/+/, '').split('/')[0]; if (slug) return 'https://m.me/' + encodeURIComponent(slug); } } catch {} return 'https://m.me/trothat'; } return 'https://m.me/' + encodeURIComponent(s.replace(/^@/, '')); }
 function getRoomShareUrl(code) { return `${window.location.href.split('?')[0]}?phong=${encodeURIComponent(code)}`; }
-function toPublicRoom(r) { return { id: String(r.id || ''), code: String(r.code || ''), title: String(r.title || ''), district: String(r.district || ''), publicAddress: String(r.publicAddress || r.public_address || ''), price: Number(r.price) || 0, area: Number(r.area) || 25, type: String(r.type || 'Studio'), availableCount: Number(r.availableCount ?? r.available_count) || 1, active: Boolean(r.active), lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150, images: Array.isArray(r.images) ? r.images : [], videoUrl: String(r.videoUrl || r.video_url || ''), fees: r.fees || {}, elevator: Boolean(r.elevator), balcony: Boolean(r.balcony), noOwner: Boolean(r.noOwner ?? r.no_owner), pet: Boolean(r.pet), ev: Boolean(r.ev), furniture: String(r.furniture || ''), desc: String(r.desc || r.description || ''), createdAt: typeof r.createdAt === 'number' ? r.createdAt : (Date.parse(r.created_at) || 0) }; }
+function toPublicRoom(r) { return { id: String(r.id || ''), code: String(r.code || ''), title: String(r.title || ''), district: String(r.district || ''), publicAddress: String(r.publicAddress || r.public_address || ''), price: Number(r.price) || 0, area: Number(r.area) || 25, type: String(r.type || 'Studio'), availableCount: Number(r.availableCount ?? r.available_count) || 1, active: Boolean(r.active), lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150, images: Array.isArray(r.images) ? r.images : [], videoUrl: String(r.videoUrl || r.video_url || ''), fees: r.fees || {}, elevator: Boolean(r.elevator), balcony: Boolean(r.balcony), noOwner: Boolean(r.noOwner ?? r.no_owner), pet: Boolean(r.pet), ev: Boolean(r.ev), furniture: String(r.furniture || ''), desc: String(r.desc || r.description || ''), views: Math.max(0, Number(r.views) || 0), createdAt: typeof r.createdAt === 'number' ? r.createdAt : (Date.parse(r.created_at) || 0) }; }
 function renderWatermarkOverlayHtml(cfg, isDataUrl) { if (!cfg || !cfg.enabled || isDataUrl || (!cfg.logoDataUrl && !cfg.text)) return ''; const op = Math.max(0.2, Math.min(1, Number(cfg.opacity) || 0.75)); if (cfg.position === 'tiled') return `<div class="wm-overlay" style="opacity:${op}"><div class="wm-tiled">${Array(8).fill(`<span>${escapeHtml(cfg.text || 'TrọThật.vn')}</span>`).join('')}</div></div>`; const pos = { 'bottom-right': 'items-end justify-end', 'bottom-left': 'items-end justify-start', 'top-right': 'items-start justify-end', 'center': 'items-center justify-center' }[cfg.position] || 'items-end justify-end'; const sl = sanitizeUrl(cfg.logoDataUrl, true); return `<div class="wm-overlay ${pos}" style="opacity:${op}"><div class="wm-badge">${sl ? `<img src="${escapeHtml(sl)}">` : ''}${cfg.text ? `<span>${escapeHtml(cfg.text)}</span>` : ''}</div></div>`; }
 function waitForTurnstile(timeoutMs = 12000) {
     if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve(window.turnstile);
@@ -458,10 +537,89 @@ async function renderLeadTurnstile() {
         });
     } catch {}
 }
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+function getRoomSeedBaseViews(room) {
+    const str = String((room && (room.id || room.code)) || 'room');
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return 80 + ((h >>> 0) % 26);
+}
+function getLocalMinViews(roomId) {
+    const map = loadFromStorage(STORAGE_KEYS.viewDeltas, {});
+    const rec = map && map[roomId];
+    if (!rec) return 0;
+    if (Date.now() - (Number(rec.ts) || 0) > 10 * 60 * 1000) return 0;
+    return Number(rec.minViews) || 0;
+}
+function saveLocalMinViews(roomId, minViews) {
+    const map = loadFromStorage(STORAGE_KEYS.viewDeltas, {});
+    const now = Date.now();
+    for (const k of Object.keys(map)) {
+        if (now - (Number(map[k]?.ts) || 0) > 10 * 60 * 1000) delete map[k];
+    }
+    map[roomId] = { minViews: Number(minViews) || 0, ts: now };
+    saveToStorage(STORAGE_KEYS.viewDeltas, map);
+}
+function getDisplayedRoomViews(room) {
+    if (!room) return 0;
+    const realViews = Math.max(0, Number(room.views) || 0, getLocalMinViews(room.id));
+    const targetBase = getRoomSeedBaseViews(room);
+    const created = Number(room.createdAt) || 0;
+    if (!created) return targetBase + realViews;
+    const elapsed = Math.max(0, Date.now() - created);
+    const autoViews = elapsed >= TEN_MINUTES_MS
+        ? targetBase
+        : Math.floor((elapsed / TEN_MINUTES_MS) * targetBase);
+    return autoViews + realViews;
+}
+function refreshDisplayedViewsInDom() {
+    document.querySelectorAll('[data-view-count]').forEach(el => {
+        const rid = el.dataset.viewCount;
+        const r = rooms.find(x => x.id === rid);
+        if (r) el.textContent = getDisplayedRoomViews(r).toLocaleString('vi-VN');
+    });
+    if (currentDetailRoom) {
+        const dv = document.getElementById('detailViews');
+        if (dv) dv.textContent = getDisplayedRoomViews(currentDetailRoom).toLocaleString('vi-VN');
+    }
+}
+function startViewTickTimer() {
+    if (viewTickTimer) return;
+    viewTickTimer = setInterval(() => {
+        const hasFreshRoom = rooms.some(r => r.active && r.createdAt && (Date.now() - r.createdAt) < TEN_MINUTES_MS);
+        if (!hasFreshRoom) return;
+        refreshDisplayedViewsInDom();
+    }, 15000);
+}
 function recordRoomView(room) {
-    try { if (sessionStorage.getItem('tr_viewed_' + room.id)) return; sessionStorage.setItem('tr_viewed_' + room.id, '1'); } catch {}
-    if (isHttpHosted) {
-        fetch('/api/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ roomId: room.id }), keepalive: true }).catch(() => {});
+    let alreadyViewed = false;
+    try {
+        if (sessionStorage.getItem('tr_viewed_' + room.id)) alreadyViewed = true;
+        else sessionStorage.setItem('tr_viewed_' + room.id, '1');
+    } catch {}
+    if (!alreadyViewed) {
+        room.views = Math.max(Number(room.views) || 0, getLocalMinViews(room.id)) + 1;
+        saveLocalMinViews(room.id, room.views);
+        refreshDisplayedViewsInDom();
+        if (!isHttpHosted) {
+            const st = loadFromStorage(STORAGE_KEYS.rooms, null);
+            if (Array.isArray(st)) {
+                const idx = st.findIndex(x => x.id === room.id);
+                if (idx >= 0) {
+                    const tk = todayKey();
+                    st[idx].views = (Number(st[idx].views) || 0) + 1;
+                    st[idx].todayViews = st[idx].todayKey === tk ? (Number(st[idx].todayViews) || 0) + 1 : 1;
+                    st[idx].todayKey = tk;
+                    st[idx].lastViewedAt = Date.now();
+                    saveToStorage(STORAGE_KEYS.rooms, st);
+                }
+            }
+        } else {
+            fetch('/api/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ roomId: room.id }), keepalive: true }).catch(() => {});
+        }
     }
 }
 function recordContactAction(channel, room, customNote = '') {
@@ -533,7 +691,377 @@ function startCardImageSlideshow() {
         scheduleNext();
     });
 }
-function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const sb = document.getElementById('savedCountBadge'); sb.textContent = savedIds.length; sb.classList.toggle('hidden', !savedIds.length); const snb = document.getElementById('savedNavBtn'); snb.classList.toggle('bg-rose-600', onlySavedMode); snb.classList.toggle('border-rose-700', onlySavedMode); snb.classList.toggle('bg-brand-600', !onlySavedMode); snb.classList.toggle('border-brand-700', !onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${savedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); clearCardImageSlideshow(); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const pool = (Array.isArray(r.images) ? r.images.slice(0, 3) : []).map(u => optimizeImageUrl(u, 'card')).filter(Boolean); if (!pool.length) pool.push(window.FALLBACK_ROOM_IMG); const img = pool[0], sid = safeAttrId(r.id), sv = savedIds.includes(r.id); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border border-slate-200 hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" data-card-imgs="${escapeHtml(JSON.stringify(pool))}" data-card-idx="0" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" draggable="false" oncontextmenu="return false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, img.startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart text-sm"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-500 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-600 mr-1"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 flex justify-between text-[11px] font-semibold"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div></div></article>`; }).join(''); startCardImageSlideshow(); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-600 text-white' : 'border bg-white'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
+function updateCompareUI() {
+    const validIds = compareIds.filter(id => rooms.some(r => r.id === id && r.active));
+    if (validIds.length !== compareIds.length) {
+        compareIds = validIds;
+        saveToStorage(STORAGE_KEYS.compare, compareIds);
+    }
+    const badge = document.getElementById('compareCountBadge');
+    if (badge) {
+        badge.textContent = compareIds.length;
+        badge.classList.toggle('hidden', !compareIds.length);
+    }
+    const bar = document.getElementById('compareFloatingBar');
+    const chipsWrap = document.getElementById('compareBarChips');
+    const openBtn = document.getElementById('compareBarOpenBtn');
+    if (bar && chipsWrap && openBtn) {
+        bar.classList.toggle('hidden', !compareIds.length);
+        const selectedRooms = compareIds.map(id => rooms.find(r => r.id === id)).filter(Boolean);
+        chipsWrap.innerHTML = selectedRooms.map(r => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-800 text-[11px] font-bold">${escapeHtml(r.code)}<button onclick="toggleCompareRoom('${safeAttrId(r.id)}')" class="text-slate-400 hover:text-rose-600 ml-0.5">&times;</button></span>`).join('');
+        openBtn.textContent = compareIds.length >= 2 ? `So sánh (${compareIds.length})` : `Chọn thêm ${2 - compareIds.length} phòng`;
+    }
+    updateDetailCompareBtn();
+}
+function updateDetailCompareBtn() {
+    const btn = document.getElementById('detailCompareBtn');
+    if (!btn || !currentDetailRoom) return;
+    const isSel = compareIds.includes(currentDetailRoom.id);
+    btn.className = isSel
+        ? 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-brand-600 bg-brand-50 text-xs font-bold text-brand-700'
+        : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-slate-200 hover:bg-brand-50 text-xs font-semibold text-slate-700';
+    btn.innerHTML = isSel
+        ? '<i class="fa-solid fa-check text-brand-600"></i><span class="hidden sm:inline">Đang so sánh</span>'
+        : '<i class="fa-solid fa-scale-balanced text-brand-600"></i><span class="hidden sm:inline">So sánh</span>';
+}
+function toggleCompareRoom(id) {
+    const idx = compareIds.indexOf(id);
+    if (idx >= 0) {
+        compareIds.splice(idx, 1);
+    } else {
+        if (compareIds.length >= 4) return showToast('Chỉ so sánh tối đa 4 phòng cùng lúc!', 'error');
+        compareIds.push(id);
+        const r = rooms.find(x => x.id === id);
+        if (r) showToast(`Đã thêm ${r.code} vào bảng so sánh (${compareIds.length}/4)`);
+    }
+    saveToStorage(STORAGE_KEYS.compare, compareIds);
+    applyFilters();
+    if (!document.getElementById('compareModal').classList.contains('hidden')) {
+        if (compareIds.length < 1) closeCompareModal();
+        else renderCompareModalBody();
+    }
+}
+function toggleCompareCurrentDetail() {
+    if (currentDetailRoom) toggleCompareRoom(currentDetailRoom.id);
+}
+function clearCompareRooms() {
+    compareIds = [];
+    saveToStorage(STORAGE_KEYS.compare, compareIds);
+    closeCompareModal();
+    applyFilters();
+}
+function openCompareModal() {
+    if (compareIds.length < 2) {
+        showToast(compareIds.length === 1 ? 'Hãy chọn thêm ít nhất 1 phòng nữa để so sánh!' : 'Bấm "+ So sánh" trên các phòng bạn muốn đối chiếu nhé!', 'info');
+        return;
+    }
+    renderCompareModalBody();
+    document.getElementById('compareModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+function closeCompareModal() {
+    document.getElementById('compareModal').classList.add('hidden');
+    if (document.getElementById('detailModal').classList.contains('hidden')) document.body.style.overflow = '';
+}
+function renderCompareModalBody() {
+    const body = document.getElementById('compareModalBody');
+    const selected = compareIds.map(id => rooms.find(r => r.id === id && r.active)).filter(Boolean);
+    if (!selected.length) {
+        body.innerHTML = '<div class="py-12 text-center text-sm text-slate-500">Chưa có phòng nào được chọn để so sánh.</div>';
+        return;
+    }
+    const minPrice = Math.min(...selected.map(r => r.price));
+    const maxArea = Math.max(...selected.map(r => r.area));
+    const unitPrices = selected.map(r => r.area > 0 ? Math.round((r.price * 1000) / r.area) : 9999);
+    const minUnitPrice = Math.min(...unitPrices);
+    const boolCell = (v) => v
+        ? '<span class="inline-flex items-center gap-1 text-emerald-700 font-bold"><i class="fa-solid fa-circle-check"></i> Có</span>'
+        : '<span class="inline-flex items-center gap-1 text-slate-400"><i class="fa-regular fa-circle-xmark"></i> Không</span>';
+
+    const colHeaders = selected.map(r => {
+        const sid = safeAttrId(r.id);
+        const img = optimizeImageUrl((r.images && r.images[0]) || window.FALLBACK_ROOM_IMG, 'card');
+        return `<th class="p-3 align-top min-w-[180px] border-b border-slate-200 bg-slate-50/70">
+            <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-slate-200 mb-2 cursor-pointer" onclick="openDetailModal('${sid}')">
+                <img src="${escapeHtml(img)}" onerror="handleImgError(this)" class="w-full h-full object-cover">
+                <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-extrabold">${escapeHtml(r.code)}</span>
+                <button onclick="event.stopPropagation();toggleCompareRoom('${sid}')" title="Bỏ so sánh" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 hover:bg-rose-500 hover:text-white text-slate-700 text-xs flex items-center justify-center shadow">&times;</button>
+            </div>
+            <div onclick="openDetailModal('${sid}')" class="font-bold text-slate-900 text-xs line-clamp-2 cursor-pointer hover:text-brand-700">${escapeHtml(r.title)}</div>
+        </th>`;
+    }).join('');
+
+    const rowsHtml = [
+        {
+            label: 'Giá thuê',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100"><div class="font-extrabold text-sm ${r.price === minPrice ? 'text-emerald-700' : 'text-brand-700'}">${formatPrice(r.price)}</div>${r.price === minPrice && selected.length > 1 ? '<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Giá tốt nhất</span>' : ''}</td>`)
+        },
+        {
+            label: 'Diện tích',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100 font-bold text-slate-800">${r.area} m² ${r.area === maxArea && selected.length > 1 ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Rộng nhất</span>' : ''}</td>`)
+        },
+        {
+            label: 'Đơn giá / m²',
+            cells: selected.map((r, i) => `<td class="p-3 border-b border-slate-100 font-semibold text-slate-700">${unitPrices[i]}k/m² ${unitPrices[i] === minUnitPrice && selected.length > 1 ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Tối ưu</span>' : ''}</td>`)
+        },
+        {
+            label: 'Loại & Trống',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100"><span class="font-bold text-slate-800">${escapeHtml(r.type)}</span> • <span class="text-emerald-700 font-bold">Còn ${r.availableCount}</span></td>`)
+        },
+        {
+            label: 'Địa chỉ',
+            cells: selected.map(r => {
+                const distKm = userCoords ? haversineKm(userCoords.lat, userCoords.lng, r.lat, r.lng) : null;
+                return `<td class="p-3 border-b border-slate-100 text-slate-700">${escapeHtml(r.publicAddress)}, <b>${escapeHtml(r.district)}</b>${distKm !== null ? `<div class="text-[11px] text-brand-700 font-semibold mt-0.5">Cách bạn ~${distKm.toFixed(1)} km</div>` : ''}</td>`;
+            })
+        },
+        {
+            label: 'Lượt xem',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100 font-bold text-slate-700"><i class="fa-regular fa-eye text-brand-600 mr-1"></i>${getDisplayedRoomViews(r).toLocaleString('vi-VN')}</td>`)
+        },
+        {
+            label: 'Tiền điện',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100 font-semibold">${escapeHtml((r.fees && r.fees.elec) || '3.8k')}</td>`)
+        },
+        {
+            label: 'Tiền nước',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100 font-semibold">${escapeHtml((r.fees && r.fees.water) || '30k')}</td>`)
+        },
+        {
+            label: 'Mạng & Dịch vụ',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100">${escapeHtml((r.fees && r.fees.internet) || '100k')} • ${escapeHtml((r.fees && r.fees.service) || '150k')}</td>`)
+        },
+        { label: 'Thang máy', cells: selected.map(r => `<td class="p-3 border-b border-slate-100">${boolCell(r.elevator)}</td>`) },
+        { label: 'Ban công', cells: selected.map(r => `<td class="p-3 border-b border-slate-100">${boolCell(r.balcony)}</td>`) },
+        { label: 'Không chung chủ', cells: selected.map(r => `<td class="p-3 border-b border-slate-100">${boolCell(r.noOwner)}</td>`) },
+        { label: 'Nuôi thú cưng', cells: selected.map(r => `<td class="p-3 border-b border-slate-100">${boolCell(r.pet)}</td>`) },
+        { label: 'Nhận xe điện', cells: selected.map(r => `<td class="p-3 border-b border-slate-100">${boolCell(r.ev)}</td>`) },
+        {
+            label: 'Nội thất',
+            cells: selected.map(r => `<td class="p-3 border-b border-slate-100 text-slate-600 leading-relaxed">${escapeHtml(r.furniture || 'Đầy đủ cơ bản')}</td>`)
+        },
+        {
+            label: 'Xem / Liên hệ',
+            cells: selected.map(r => {
+                const sid = safeAttrId(r.id);
+                return `<td class="p-3"><div class="flex flex-col gap-1.5"><button onclick="openDetailModal('${sid}')" class="w-full py-1.5 px-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Xem chi tiết</button></div></td>`;
+            })
+        }
+    ];
+
+    body.innerHTML = `<div class="overflow-x-auto rounded-2xl border border-slate-200"><table class="w-full text-left border-collapse text-xs"><thead><tr><th class="p-3 bg-slate-50 border-b border-slate-200 w-32 font-extrabold text-slate-500 uppercase text-[11px]">Tiêu chí</th>${colHeaders}</tr></thead><tbody>${rowsHtml.map(row => `<tr class="hover:bg-slate-50/50"><td class="p-3 border-b border-slate-100 font-bold text-slate-600 bg-slate-50/40 whitespace-nowrap">${row.label}</td>${row.cells.join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function sendComparedRoomsVia(ch) {
+    const ls = rooms.filter(r => compareIds.includes(r.id) && r.active);
+    if (!ls.length) return;
+    const msg = 'Chào bạn, mình đang so sánh các phòng sau và muốn hỏi thêm: ' + ls.map(r => `${r.code} (${r.publicAddress} - ${formatPrice(r.price)})`).join(', ');
+    recordContactAction(ch, null, `So sánh ${ls.length} phòng`);
+    if (ch === 'messenger') safeOpenUrl(`${normalizeMessengerUrl(contactConfig.messengerUrl)}?text=${encodeURIComponent(msg)}`);
+    else { copyText(msg); showToast(`Đã copy ${ls.length} mã phòng — Dán vào Zalo!`); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); }
+}
+
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) out[i] = rawData.charCodeAt(i);
+    return out;
+}
+function updatePushPromptUI() {
+    const bar = document.getElementById('pushPromptBar');
+    const toggleBtn = document.getElementById('notifPushToggleBtn');
+    const supported = ('Notification' in window);
+    const perm = supported ? Notification.permission : 'denied';
+    const dismissed = Boolean(loadFromStorage(STORAGE_KEYS.pushDismissed, false));
+    if (bar) bar.classList.toggle('hidden', !supported || perm !== 'default' || dismissed);
+    if (toggleBtn) {
+        if (!supported) {
+            toggleBtn.textContent = 'Không hỗ trợ';
+            toggleBtn.disabled = true;
+        } else if (perm === 'granted') {
+            toggleBtn.textContent = '✓ Đang nhận tin';
+            toggleBtn.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold';
+        } else if (perm === 'denied') {
+            toggleBtn.textContent = 'Đã chặn trên trình duyệt';
+            toggleBtn.className = 'px-2.5 py-1 rounded-full bg-slate-200 text-slate-500 text-[11px] font-bold';
+        } else {
+            toggleBtn.textContent = 'Bật thông báo đẩy';
+            toggleBtn.className = 'px-2.5 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition';
+        }
+    }
+}
+function dismissPushPrompt() {
+    saveToStorage(STORAGE_KEYS.pushDismissed, true);
+    updatePushPromptUI();
+}
+async function registerServiceWorkerAndSyncPush() {
+    if (!isHttpHosted || !('serviceWorker' in navigator)) return;
+    try {
+        swRegistration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        if (Notification && Notification.permission === 'granted' && pushConfig.enabled && pushConfig.vapidPublicKey && swRegistration.pushManager) {
+            const existing = await swRegistration.pushManager.getSubscription();
+            const sub = existing || await swRegistration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(pushConfig.vapidPublicKey)
+            });
+            await fetch('/api/push-subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub })
+            }).catch(() => {});
+        }
+    } catch {}
+}
+async function enablePushNotifications(fromPanel) {
+    if (!('Notification' in window)) return showToast('Trình duyệt này chưa hỗ trợ thông báo.', 'error');
+    if (Notification.permission === 'denied') {
+        return showToast('Bạn đã chặn thông báo. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để bật lại!', 'info');
+    }
+    try {
+        const perm = await Notification.requestPermission();
+        updatePushPromptUI();
+        if (perm !== 'granted') {
+            if (fromPanel) showToast('Bạn chưa cấp quyền thông báo.', 'info');
+            return;
+        }
+        await registerServiceWorkerAndSyncPush();
+        showToast('Đã bật thông báo! Bạn sẽ nhận tin ngay khi có phòng mới đăng.');
+    } catch {
+        showToast('Không thể bật thông báo lúc này.', 'error');
+    }
+}
+function renderNotifPanel() {
+    const unread = recentNotifs.filter(n => !n.read).length;
+    const badge = document.getElementById('notifBadge');
+    if (badge) {
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        badge.classList.toggle('hidden', unread === 0);
+    }
+    const listEl = document.getElementById('notifPanelList');
+    const footerEl = document.getElementById('notifPanelFooter');
+    if (!listEl) return;
+    if (!recentNotifs.length) {
+        listEl.innerHTML = '<div class="p-6 text-center text-slate-400">Chưa có thông báo phòng mới nào gần đây.<br><span class="text-[11px]">Hệ thống sẽ tự báo ngay khi có phòng mới đăng.</span></div>';
+        if (footerEl) footerEl.classList.add('hidden');
+        return;
+    }
+    if (footerEl) footerEl.classList.remove('hidden');
+    listEl.innerHTML = recentNotifs.map(n => `
+        <div onclick="openNotifRoom('${safeAttrId(n.id)}')" class="p-3 hover:bg-brand-50/60 cursor-pointer flex items-start gap-2.5 ${n.read ? 'opacity-75' : 'bg-amber-50/40'}">
+            <span class="shrink-0 mt-0.5 px-1.5 py-0.5 rounded bg-brand-600 text-white text-[10px] font-extrabold">${escapeHtml(n.code)}</span>
+            <div class="min-w-0 flex-1">
+                <div class="font-bold text-slate-900 truncate">${escapeHtml(n.title)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(n.district)} • <b class="text-brand-700">${formatPrice(n.price)}</b></div>
+            </div>
+            ${!n.read ? '<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0 mt-1.5"></span>' : ''}
+        </div>
+    `).join('');
+}
+function toggleNotifPanel() {
+    const p = document.getElementById('notifPanel');
+    if (!p) return;
+    p.classList.toggle('hidden');
+    updatePushPromptUI();
+    renderNotifPanel();
+}
+function openNotifRoom(id) {
+    recentNotifs = recentNotifs.map(n => n.id === id ? { ...n, read: true } : n);
+    saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
+    renderNotifPanel();
+    document.getElementById('notifPanel')?.classList.add('hidden');
+    openDetailModal(id);
+}
+function markAllNotifsRead() {
+    recentNotifs = recentNotifs.map(n => ({ ...n, read: true }));
+    saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
+    renderNotifPanel();
+}
+function clearNotifHistory() {
+    recentNotifs = [];
+    saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
+    renderNotifPanel();
+}
+function viewLatestNewRooms() {
+    dismissNewRoomAlert();
+    if (latestNewRoomIds.length === 1 && rooms.some(r => r.id === latestNewRoomIds[0])) {
+        openDetailModal(latestNewRoomIds[0]);
+        return;
+    }
+    resetAllFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function dismissNewRoomAlert() {
+    document.getElementById('newRoomAlertBanner')?.classList.add('hidden');
+}
+function detectNewRooms(newRoomsList) {
+    const activeRooms = newRoomsList.filter(r => r.active);
+    const activeIds = activeRooms.map(r => r.id);
+    const known = loadFromStorage(STORAGE_KEYS.knownRooms, null);
+    if (!known || !Array.isArray(known.ids)) {
+        saveToStorage(STORAGE_KEYS.knownRooms, { ids: activeIds, ts: Date.now() });
+        return;
+    }
+    const knownSet = new Set(known.ids);
+    const added = activeRooms.filter(r => !knownSet.has(r.id));
+    if (added.length) {
+        latestNewRoomIds = added.map(r => r.id);
+        const addedItems = added.map(r => ({
+            id: r.id, code: r.code, title: r.title, price: r.price, district: r.district,
+            ts: Date.now(), read: false
+        }));
+        const existingIds = new Set(addedItems.map(a => a.id));
+        recentNotifs = [...addedItems, ...recentNotifs.filter(n => !existingIds.has(n.id))].slice(0, 12);
+        saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
+        renderNotifPanel();
+
+        const banner = document.getElementById('newRoomAlertBanner');
+        const alertText = document.getElementById('newRoomAlertText');
+        if (banner && alertText) {
+            alertText.textContent = added.length === 1
+                ? `Phòng mới ${added[0].code}: ${added[0].title} (${formatPrice(added[0].price)} - ${added[0].district})`
+                : `Có ${added.length} phòng mới vừa được đăng lên TrọThật!`;
+            banner.classList.remove('hidden');
+        }
+        showToast(added.length === 1 ? `🏠 Phòng mới ${added[0].code} vừa đăng!` : `🏠 Có ${added.length} phòng mới vừa đăng!`, 'info');
+        if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+            try {
+                const title = added.length === 1 ? `🏠 Phòng mới ${added[0].code} • ${formatPrice(added[0].price)}` : `🏠 ${added.length} phòng mới vừa đăng!`;
+                const body = added.length === 1 ? `${added[0].title} — ${added[0].district}` : `Mới nhất: ${added[0].code} (${added[0].district})`;
+                if (swRegistration && swRegistration.showNotification) {
+                    swRegistration.showNotification(title, { body, tag: 'trothat-live-poll', data: { url: added.length === 1 ? `/?phong=${encodeURIComponent(added[0].code)}` : '/' } });
+                } else {
+                    new Notification(title, { body });
+                }
+            } catch {}
+        }
+    }
+    saveToStorage(STORAGE_KEYS.knownRooms, { ids: activeIds, ts: Date.now() });
+}
+function startRoomPolling() {
+    if (roomPollTimer) return;
+    const poll = () => {
+        if (document.hidden) return;
+        if (isHttpHosted) {
+            fetchPublicDataFromServer(true);
+        } else {
+            const st = loadFromStorage(STORAGE_KEYS.rooms, null);
+            if (Array.isArray(st)) {
+                const next = st.map(toPublicRoom);
+                detectNewRooms(next);
+                rooms = next;
+                applyFilters();
+            }
+        }
+    };
+    roomPollTimer = setInterval(poll, 45000);
+    window.addEventListener('focus', poll);
+    window.addEventListener('storage', (ev) => {
+        if (ev.key === STORAGE_KEYS.rooms && !isHttpHosted) poll();
+    });
+}
+function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const sb = document.getElementById('savedCountBadge'); sb.textContent = savedIds.length; sb.classList.toggle('hidden', !savedIds.length); const snb = document.getElementById('savedNavBtn'); snb.classList.toggle('bg-rose-600', onlySavedMode); snb.classList.toggle('border-rose-700', onlySavedMode); snb.classList.toggle('bg-brand-600', !onlySavedMode); snb.classList.toggle('border-brand-700', !onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${savedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); updateCompareUI(); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); clearCardImageSlideshow(); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const pool = (Array.isArray(r.images) ? r.images.slice(0, 3) : []).map(u => optimizeImageUrl(u, 'card')).filter(Boolean); if (!pool.length) pool.push(window.FALLBACK_ROOM_IMG); const img = pool[0] || window.FALLBACK_ROOM_IMG, sid = safeAttrId(r.id), sv = savedIds.includes(r.id), cmp = compareIds.includes(r.id), views = getDisplayedRoomViews(r); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border ${cmp ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200'} hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" data-card-imgs="${escapeHtml(JSON.stringify(pool))}" data-card-idx="0" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" draggable="false" oncontextmenu="return false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, String(img).startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart text-sm"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div><span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-semibold z-10 inline-flex items-center gap-1"><i class="fa-regular fa-eye text-[10px]"></i><span data-view-count="${sid}">${views.toLocaleString('vi-VN')}</span></span></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-500 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-600 mr-1"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 space-y-2"><div class="flex justify-between text-[11px] font-semibold"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div><button type="button" onclick="event.stopPropagation();toggleCompareRoom('${sid}')" class="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${cmp ? 'bg-brand-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700'}"><i class="fa-solid ${cmp ? 'fa-check' : 'fa-scale-balanced'}"></i><span>${cmp ? 'Đã chọn so sánh' : 'So sánh phòng này'}</span></button></div></div></article>`; }).join(''); startCardImageSlideshow(); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-600 text-white' : 'border bg-white'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
 let mapAutoExpandTimer = null;
 function scheduleMapAutoExpand(retries = 6) {
     clearTimeout(mapAutoExpandTimer);
@@ -583,12 +1111,12 @@ function spreadColocatedCoords(list) {
     return out;
 }
 function setViewMode(m) { viewMode = m; const isL = m === 'list'; document.getElementById('listViewContainer').classList.toggle('hidden', !isL); document.getElementById('mapViewContainer').classList.toggle('hidden', isL); const bL = document.getElementById('btnViewList'), bM = document.getElementById('btnViewMap'); if (bL && bM) { bL.className = isL ? 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold bg-white text-brand-700 shadow-sm transition' : 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold text-slate-600 hover:text-slate-900 transition'; bM.className = !isL ? 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold bg-white text-brand-700 shadow-sm transition' : 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold text-slate-600 hover:text-slate-900 transition'; } if (!isL) ensureLeafletLoaded().then(() => { if (!mainMap) { mainMap = L.map('mainMap', { preferCanvas: true }).setView([21.0285, 105.815], 12); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, updateWhenIdle: true }).addTo(mainMap); markerClusterGroup = L.markerClusterGroup({ maxClusterRadius: 35, disableClusteringAtZoom: 18, spiderfyDistanceMultiplier: 1.8, animate: false, chunkedLoading: true, iconCreateFunction: c => L.divIcon({ html: `<span>${c.getChildCount()}</span>`, className: c.getChildCount() >= 50 ? 'custom-cluster-icon large' : 'custom-cluster-icon', iconSize: [44, 44] }) }); mainMap.addLayer(markerClusterGroup); markerClusterGroup.on('animationend', () => scheduleMapAutoExpand(4)); mainMap.on('zoomend moveend', () => scheduleMapAutoExpand(6)); } setTimeout(() => { mainMap.invalidateSize(); updateMainMapMarkers(getFilteredRooms()); }, 120); }); }
-function updateMainMapMarkers(list) { if (!mainMap || !markerClusterGroup) return; markerClusterGroup.clearLayers(); if (userLocationMarker) mainMap.removeLayer(userLocationMarker); if (userCoords) userLocationMarker = L.circleMarker([userCoords.lat, userCoords.lng], { radius: 9, fillColor: '#2563eb', color: '#fff', weight: 3, fillOpacity: 1 }).addTo(mainMap); const coords = spreadColocatedCoords(list); markerClusterGroup.addLayers(list.map((r, i) => L.marker(coords[i], { icon: L.divIcon({ html: `<div class="price-marker">${escapeHtml(r.price)}tr</div>`, className: 'leaflet-div-icon', iconSize: [54, 26], iconAnchor: [27, 13] }) }).bindPopup(`<div style="width:200px"><img src="${escapeHtml(optimizeImageUrl(r.images[0] || window.FALLBACK_ROOM_IMG, 'card'))}" style="width:100%;height:100px;object-fit:cover;border-radius:8px"><div style="font-weight:800;color:#0f766e;margin-top:4px">${formatPrice(r.price)}</div><div style="font-size:12px;font-weight:700">${escapeHtml(r.code)} - ${escapeHtml(r.publicAddress)}</div><button onclick="openDetailModal('${safeAttrId(r.id)}')" style="margin-top:6px;width:100%;padding:6px;border-radius:8px;background:#0d9488;color:#fff;font-weight:700;border:none">Xem chi tiết</button></div>`))); scheduleMapAutoExpand(4); }
-function openDetailModal(id) { const r = rooms.find(x => x.id === id); if (!r) return; currentDetailRoom = r; currentDetailImgIdx = 0; recordRoomView(r); document.getElementById('detailCodeBadge').textContent = r.code; document.getElementById('detailTitle').textContent = r.title; document.getElementById('detailPrice').textContent = formatPrice(r.price); document.getElementById('detailArea').textContent = `${r.area} m²`; document.getElementById('detailType').textContent = r.type; document.getElementById('detailAvail').textContent = `Còn ${r.availableCount} phòng`; document.getElementById('detailAddress').textContent = `${r.publicAddress}, ${r.district}, Hà Nội`; document.getElementById('detailDesc').textContent = r.desc; const f = r.fees || {}; document.getElementById('detailFeesList').innerHTML = `<div class="p-2 rounded-xl bg-slate-50">Điện: <b>${escapeHtml(f.elec || '3.8k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Nước: <b>${escapeHtml(f.water || '30k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Mạng: <b>${escapeHtml(f.internet || '100k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Dịch vụ: <b>${escapeHtml(f.service || '150k')}</b></div>`; const tags = [r.elevator && 'Thang máy', r.balcony && 'Ban công', r.noOwner && 'Không chung chủ', r.pet && 'Nuôi pet', r.ev && 'Nhận xe điện'].filter(Boolean); document.getElementById('detailAmenitiesList').innerHTML = tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold">${escapeHtml(t)}</span>`).join(''); document.getElementById('tabMediaVideo').classList.toggle('hidden', !r.videoUrl); switchDetailMedia('photos'); const imgs = r.images.length ? r.images : [window.FALLBACK_ROOM_IMG]; document.getElementById('detailPhotoCount').textContent = imgs.length; document.getElementById('detailThumbs').innerHTML = imgs.map((s, i) => `<img src="${escapeHtml(optimizeImageUrl(s, 'card'))}" onclick="currentDetailImgIdx=${i};renderDetailImage()" class="w-16 h-12 object-cover rounded-lg cursor-pointer border-2 shrink-0">`).join(''); renderDetailImage(); updateDetailSaveBtn(); document.getElementById('detailModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; ensureLeafletLoaded().then(() => setTimeout(() => { if (!detailMiniMap) { detailMiniMap = L.map('detailMiniMap', { preferCanvas: true }).setView([r.lat, r.lng], 15); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(detailMiniMap); } detailMiniMap.eachLayer(l => { if (l instanceof L.Marker) detailMiniMap.removeLayer(l); }); detailMiniMap.setView([r.lat, r.lng], 15); L.marker([r.lat, r.lng]).addTo(detailMiniMap); detailMiniMap.invalidateSize(); }, 150)); }
+function updateMainMapMarkers(list) { if (!mainMap || !markerClusterGroup) return; markerClusterGroup.clearLayers(); if (userLocationMarker) mainMap.removeLayer(userLocationMarker); if (userCoords) userLocationMarker = L.circleMarker([userCoords.lat, userCoords.lng], { radius: 9, fillColor: '#2563eb', color: '#fff', weight: 3, fillOpacity: 1 }).addTo(mainMap); const coords = spreadColocatedCoords(list); markerClusterGroup.addLayers(list.map((r, i) => L.marker(coords[i], { icon: L.divIcon({ html: `<div class="price-marker">${escapeHtml(r.price)}tr</div>`, className: 'leaflet-div-icon', iconSize: [54, 26], iconAnchor: [27, 13] }) }).bindPopup(`<div style="width:200px"><img src="${escapeHtml(optimizeImageUrl(r.images[0] || window.FALLBACK_ROOM_IMG, 'card'))}" style="width:100%;height:100px;object-fit:cover;border-radius:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span style="font-weight:800;color:#0f766e">${formatPrice(r.price)}</span><span style="font-size:11px;color:#64748b">👁 ${getDisplayedRoomViews(r).toLocaleString('vi-VN')}</span></div><div style="font-size:12px;font-weight:700">${escapeHtml(r.code)} - ${escapeHtml(r.publicAddress)}</div><button onclick="openDetailModal('${safeAttrId(r.id)}')" style="margin-top:6px;width:100%;padding:6px;border-radius:8px;background:#0d9488;color:#fff;font-weight:700;border:none">Xem chi tiết</button></div>`))); scheduleMapAutoExpand(4); }
+function openDetailModal(id) { const r = rooms.find(x => x.id === id); if (!r) return; currentDetailRoom = r; currentDetailImgIdx = 0; recordRoomView(r); document.getElementById('detailCodeBadge').textContent = r.code; document.getElementById('detailTitle').textContent = r.title; document.getElementById('detailPrice').textContent = formatPrice(r.price); document.getElementById('detailArea').textContent = `${r.area} m²`; document.getElementById('detailType').textContent = r.type; document.getElementById('detailAvail').textContent = `Còn ${r.availableCount} phòng`; document.getElementById('detailAddress').textContent = `${r.publicAddress}, ${r.district}, Hà Nội`; const dv = document.getElementById('detailViews'); if (dv) { dv.dataset.viewCount = r.id; dv.textContent = getDisplayedRoomViews(r).toLocaleString('vi-VN'); } document.getElementById('detailDesc').textContent = r.desc; const f = r.fees || {}; document.getElementById('detailFeesList').innerHTML = `<div class="p-2 rounded-xl bg-slate-50">Điện: <b>${escapeHtml(f.elec || '3.8k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Nước: <b>${escapeHtml(f.water || '30k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Mạng: <b>${escapeHtml(f.internet || '100k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Dịch vụ: <b>${escapeHtml(f.service || '150k')}</b></div>`; const tags = [r.elevator && 'Thang máy', r.balcony && 'Ban công', r.noOwner && 'Không chung chủ', r.pet && 'Nuôi pet', r.ev && 'Nhận xe điện'].filter(Boolean); document.getElementById('detailAmenitiesList').innerHTML = tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold">${escapeHtml(t)}</span>`).join(''); document.getElementById('tabMediaVideo').classList.toggle('hidden', !r.videoUrl); switchDetailMedia('photos'); const imgs = r.images.length ? r.images : [window.FALLBACK_ROOM_IMG]; document.getElementById('detailPhotoCount').textContent = imgs.length; document.getElementById('detailThumbs').innerHTML = imgs.map((s, i) => `<img src="${escapeHtml(optimizeImageUrl(s, 'card'))}" onclick="currentDetailImgIdx=${i};renderDetailImage()" class="w-16 h-12 object-cover rounded-lg cursor-pointer border-2 shrink-0">`).join(''); renderDetailImage(); updateDetailSaveBtn(); updateDetailCompareBtn(); document.getElementById('detailModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; ensureLeafletLoaded().then(() => setTimeout(() => { if (!detailMiniMap) { detailMiniMap = L.map('detailMiniMap', { preferCanvas: true }).setView([r.lat, r.lng], 15); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(detailMiniMap); } detailMiniMap.eachLayer(l => { if (l instanceof L.Marker) detailMiniMap.removeLayer(l); }); detailMiniMap.setView([r.lat, r.lng], 15); L.marker([r.lat, r.lng]).addTo(detailMiniMap); detailMiniMap.invalidateSize(); }, 150)); }
 function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); document.getElementById('detailMainImg').src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; document.getElementById('detailWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); }
 function stepDetailImage(d) { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG]; currentDetailImgIdx = (currentDetailImgIdx + d + imgs.length) % imgs.length; renderDetailImage(); }
 function switchDetailMedia(t) { const p = t === 'photos'; document.getElementById('tabMediaPhotos').className = p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'; document.getElementById('tabMediaVideo').className = !p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : (currentDetailRoom?.videoUrl ? 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900' : 'hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'); document.getElementById('detailPhotoWrap').classList.toggle('hidden', !p); document.getElementById('detailThumbs').classList.toggle('hidden', !p); const vw = document.getElementById('detailVideoWrap'); vw.classList.toggle('hidden', p); if (!p && currentDetailRoom?.videoUrl) { const u = sanitizeUrl(currentDetailRoom.videoUrl, false), yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); vw.innerHTML = yt ? `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>` : `<video src="${escapeHtml(u)}" controls autoplay class="w-full h-full"></video>`; } else vw.innerHTML = ''; }
-function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); document.getElementById('detailVideoWrap').innerHTML = ''; document.body.style.overflow = ''; currentDetailRoom = null; }
+function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); document.getElementById('detailVideoWrap').innerHTML = ''; if (document.getElementById('compareModal').classList.contains('hidden')) document.body.style.overflow = ''; currentDetailRoom = null; }
 function openLightbox(i) { currentDetailImgIdx = i || 0; document.getElementById('lightboxImg').src = optimizeImageUrl(currentDetailRoom.images[currentDetailImgIdx] || window.FALLBACK_ROOM_IMG, 'detail'); document.getElementById('lightboxCounter').textContent = `${currentDetailImgIdx + 1} / ${currentDetailRoom.images.length || 1}`; document.getElementById('lightboxModal').classList.remove('hidden'); }
 function stepLightbox(d) { stepDetailImage(d); openLightbox(currentDetailImgIdx); }
 function closeLightbox() { document.getElementById('lightboxModal').classList.add('hidden'); }
@@ -641,47 +1169,73 @@ async function submitNeedRoomForm(e) {
     closeNeedRoomModal();
     showToast('Đã gửi yêu cầu!');
 }
-async function fetchPublicDataFromServer() {
+async function fetchPublicDataFromServer(isBackgroundPoll = false) {
     try {
         const res = await fetch('/api/public-data', { cache: 'no-store', credentials: 'same-origin' });
         const d = await res.json().catch(() => ({}));
         if (res.status === 403 && d.requireCaptcha) {
-            await showCaptchaGate(d.turnstileSiteKey || captchaConfig.siteKey);
+            if (!isBackgroundPoll) await showCaptchaGate(d.turnstileSiteKey || captchaConfig.siteKey);
             return false;
         }
         if (res.ok && d.ok) {
-            rooms = (d.rooms || []).map(toPublicRoom);
+            const nextRooms = (d.rooms || []).map(toPublicRoom);
+            detectNewRooms(nextRooms);
+            rooms = nextRooms;
             (d.settings || []).forEach(s => {
                 if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value };
                 if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value };
             });
             saveToStorage(STORAGE_KEYS.publicCache, { rooms, contact: contactConfig, watermark: watermarkConfig, ts: Date.now() });
             applyFilters();
-            const code = new URLSearchParams(window.location.search).get('phong');
-            if (code) {
-                const t = rooms.find(r => r.code.toUpperCase() === code.trim().toUpperCase());
-                if (t) setTimeout(() => openDetailModal(t.id), 200);
+            if (!isBackgroundPoll) {
+                const code = new URLSearchParams(window.location.search).get('phong');
+                if (code) {
+                    const t = rooms.find(r => r.code.toUpperCase() === code.trim().toUpperCase());
+                    if (t) setTimeout(() => openDetailModal(t.id), 200);
+                }
             }
             return true;
         }
-        if (res.status === 429) showToast(d.error || 'Bạn thao tác quá nhanh, vui lòng thử lại sau 1 phút.', 'error');
-        else if (!res.ok) {
-            const el = document.getElementById('resultCountText');
-            if (el) el.textContent = d.error ? `Lỗi tải dữ liệu: ${d.error}` : `Không tải được danh sách phòng (${res.status})`;
+        if (!isBackgroundPoll) {
+            if (res.status === 429) showToast(d.error || 'Bạn thao tác quá nhanh, vui lòng thử lại sau 1 phút.', 'error');
+            else if (!res.ok) {
+                const el = document.getElementById('resultCountText');
+                if (el) el.textContent = d.error ? `Lỗi tải dữ liệu: ${d.error}` : `Không tải được danh sách phòng (${res.status})`;
+            }
         }
     } catch {}
     return false;
 }
 async function initApp() {
     savedIds = loadFromStorage(STORAGE_KEYS.saved, []);
+    compareIds = loadFromStorage(STORAGE_KEYS.compare, []);
+    recentNotifs = loadFromStorage(STORAGE_KEYS.recentNotifs, []);
+    renderNotifPanel();
+    updatePushPromptUI();
+    document.addEventListener('click', (ev) => {
+        const panel = document.getElementById('notifPanel');
+        const btn = document.getElementById('notifNavBtn');
+        if (panel && !panel.classList.contains('hidden') && !panel.contains(ev.target) && btn && !btn.contains(ev.target)) {
+            panel.classList.add('hidden');
+        }
+    });
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Escape') return;
+        if (!document.getElementById('lightboxModal').classList.contains('hidden')) closeLightbox();
+        else if (!document.getElementById('detailModal').classList.contains('hidden')) closeDetailModal();
+        else if (!document.getElementById('compareModal').classList.contains('hidden')) closeCompareModal();
+        else if (!document.getElementById('needRoomModal').classList.contains('hidden')) closeNeedRoomModal();
+    });
     if (isHttpHosted) {
         try {
             const cfgRes = await fetch('/api/config', { cache: 'no-store', credentials: 'same-origin' });
             if (cfgRes.ok) {
                 const cfg = await cfgRes.json();
                 captchaConfig = { enabled: Boolean(cfg.captchaEnabled && cfg.turnstileSiteKey), siteKey: String(cfg.turnstileSiteKey || '') };
+                pushConfig = { enabled: Boolean(cfg.pushEnabled && cfg.vapidPublicKey), vapidPublicKey: String(cfg.vapidPublicKey || '') };
             }
         } catch {}
+        registerServiceWorkerAndSyncPush();
         if (!captchaConfig.enabled) {
             const cached = loadFromStorage(STORAGE_KEYS.publicCache, null);
             if (cached && Array.isArray(cached.rooms) && cached.rooms.length) {
@@ -691,9 +1245,10 @@ async function initApp() {
                 applyFilters();
             }
         }
-        const ok = await fetchPublicDataFromServer();
+        const ok = await fetchPublicDataFromServer(false);
         if (!ok && !captchaConfig.enabled && !rooms.length) {
             rooms = PUBLIC_FALLBACK_ROOMS.map(toPublicRoom);
+            detectNewRooms(rooms);
             applyFilters();
         }
     } else {
@@ -701,6 +1256,7 @@ async function initApp() {
         rooms = Array.isArray(st) ? st.map(toPublicRoom) : PUBLIC_FALLBACK_ROOMS.map(toPublicRoom);
         watermarkConfig = { ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) };
         contactConfig = { ...contactConfig, ...loadFromStorage(STORAGE_KEYS.contact, {}) };
+        detectNewRooms(rooms);
         applyFilters();
         const code = new URLSearchParams(window.location.search).get('phong');
         if (code) {
@@ -708,9 +1264,16 @@ async function initApp() {
             if (t) setTimeout(() => openDetailModal(t.id), 200);
         }
     }
+    startRoomPolling();
+    startViewTickTimer();
 }
 document.addEventListener('DOMContentLoaded', initApp);
 </script>
+<div id="compareFloatingBar" class="hidden fixed bottom-5 left-3 sm:left-6 z-40 max-w-[calc(100vw-165px)] sm:max-w-lg bg-white/95 backdrop-blur border border-brand-200 rounded-2xl shadow-xl p-2 sm:p-2.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
+    <div class="flex items-center gap-1 flex-wrap" id="compareBarChips"></div>
+    <button id="compareBarOpenBtn" onclick="openCompareModal()" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">So sánh</button>
+    <button onclick="clearCompareRooms()" title="Xóa chọn" class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center text-xs"><i class="fa-solid fa-trash-can"></i></button>
+</div>
 <button id="floatingNeedRoomBtn" onclick="openNeedRoomModal()" class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-accent-500 hover:bg-accent-600 text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-accent-500/35 border-2 border-white shake-2s transition">
     <i class="fa-solid fa-wand-magic-sparkles"></i>
     <span>Nhờ tìm phòng</span>
