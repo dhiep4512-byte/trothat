@@ -831,9 +831,17 @@
                     <div class="space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span class="font-bold text-slate-700">Ghim vị trí bản đồ <span id="geocodeStatusText" class="text-brand-700 font-semibold ml-1"></span></span>
-                            <button type="button" onclick="autoGeocodeAddress(true)" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold hover:bg-brand-700">Tự động ghim theo địa chỉ</button>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="togglePickerMapFullscreen()" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold"><i class="fa-solid fa-expand mr-1"></i>Phóng to</button>
+                                <button type="button" onclick="autoGeocodeAddress(true)" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold hover:bg-brand-700">Tự động ghim theo địa chỉ</button>
+                            </div>
                         </div>
-                        <div id="pickerMap" class="w-full h-44 rounded-xl border border-slate-300 overflow-hidden z-10"></div>
+                        <div class="relative">
+                            <div id="pickerMap" class="w-full h-36 rounded-xl border border-slate-300 overflow-hidden z-10"></div>
+                            <button id="btnCollapsePickerMap" type="button" onclick="togglePickerMapFullscreen()" class="hidden fixed top-4 right-4 z-[2001] px-3.5 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-900 text-white text-xs font-bold shadow-lg backdrop-blur-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-compress"></i><span>Thu nhỏ</span>
+                            </button>
+                        </div>
                         <div class="grid grid-cols-2 gap-2">
                             <input id="fLat" type="text" readonly class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-mono text-slate-500">
                             <input id="fLng" type="text" readonly class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-mono text-slate-500">
@@ -2405,6 +2413,21 @@ function openRoomForm(id = null) {
         setPickerPosition(curLat, curLng, 15);
         pickerMap.invalidateSize();
     }, 150);
+}
+function togglePickerMapFullscreen() {
+    const mapEl = document.getElementById('pickerMap');
+    const collapseBtn = document.getElementById('btnCollapsePickerMap');
+    const isFull = mapEl.classList.contains('fixed');
+    if (isFull) {
+        mapEl.classList.remove('fixed', 'inset-0', 'z-[2000]', 'h-screen', 'rounded-none');
+        mapEl.classList.add('w-full', 'h-36', 'rounded-xl', 'border', 'border-slate-300', 'z-10');
+        collapseBtn.classList.add('hidden');
+    } else {
+        mapEl.classList.remove('w-full', 'h-36', 'rounded-xl', 'border', 'border-slate-300', 'z-10');
+        mapEl.classList.add('fixed', 'inset-0', 'z-[2000]', 'h-screen', 'rounded-none');
+        collapseBtn.classList.remove('hidden');
+    }
+    setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 50);
 }
 function closeRoomForm() {
     cancelPendingGeocode();
