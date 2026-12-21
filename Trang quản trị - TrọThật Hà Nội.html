@@ -100,7 +100,13 @@
         .img-drag-item.drag-over {
             border-color: #f97316 !important;
             box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35);
-            transform: scale(1.06);
+            transform: scale(1.03);
+        }
+        #imageManagerBody.fs-drop-active {
+            background-color: #f0fdfa;
+        }
+        #imageManagerBody.fs-drop-active #imgMgrDropOverlay {
+            display: flex;
         }
     </style>
 </head>
@@ -702,8 +708,8 @@
 
     <!-- MODAL ĐĂNG / SỬA PHÒNG -->
     <div id="roomFormModal" onclick="if(event.target===this) closeRoomForm()"
-        class="hidden fixed inset-0 z-[1300] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <form onsubmit="saveRoomForm(event)" class="bg-white w-full sm:max-w-3xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+        class="hidden fixed inset-0 z-[1300] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
+        <form onsubmit="saveRoomForm(event)" class="bg-white w-full sm:w-[96vw] sm:max-w-5xl max-h-[95vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
             <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-white">
                 <h3 id="roomFormTitle" class="font-extrabold text-slate-900 text-base">Đăng phòng mới</h3>
                 <button type="button" onclick="closeRoomForm()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
@@ -799,20 +805,31 @@
                     </div>
                 </div>
 
-                <div class="space-y-2">
+                <div id="formImagesSection" class="space-y-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="text-xs font-bold text-slate-700">Ảnh phòng <span id="formWmStatusText" class="text-brand-700 font-semibold ml-1"></span></label>
-                        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 text-xs font-bold">
-                            <i class="fa-solid fa-upload mr-1"></i>Tải ảnh từ máy (tự nén + đóng dấu)
-                            <input type="file" accept="image/*" multiple onchange="handleLocalImageUpload(event)" class="hidden">
-                        </label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <label class="text-xs sm:text-sm font-extrabold text-slate-800">Ảnh phòng</label>
+                            <span id="formImgCountBadge" class="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[11px] font-extrabold">0 ảnh</span>
+                            <span id="formWmStatusText" class="text-brand-700 font-semibold text-xs ml-0.5"></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="openImageManagerModal('edit')"
+                                class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                                <span>Xem &amp; thêm ảnh toàn màn hình</span>
+                            </button>
+                            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-upload"></i><span>Tải ảnh từ máy (tự nén + đóng dấu)</span>
+                                <input type="file" accept="image/*" multiple onchange="handleLocalImageUpload(event)" class="hidden">
+                            </label>
+                        </div>
                     </div>
                     <div class="flex gap-2">
-                        <textarea id="fDriveLinksInput" rows="2" placeholder="Hoặc dán link ảnh Google Drive / HTTPS (mỗi dòng 1 link)..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-brand-600"></textarea>
-                        <button type="button" onclick="addImagesFromLinks()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 shrink-0">Thêm link</button>
+                        <textarea id="fDriveLinksInput" rows="2" placeholder="Hoặc dán link ảnh Google Drive / HTTPS (mỗi dòng 1 link)..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-brand-600"></textarea>
+                        <button type="button" onclick="addImagesFromLinks('fDriveLinksInput')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 shrink-0">Thêm link</button>
                     </div>
-                    <div id="formImagesPreview" class="flex flex-wrap gap-2"></div>
-                    <input id="fVideoUrl" type="url" placeholder="Link video YouTube / YouTube Shorts / .mp4 (tùy chọn)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-brand-600">
+                    <div id="formImagesPreview" class="space-y-2"></div>
+                    <input id="fVideoUrl" type="url" placeholder="Link video YouTube / YouTube Shorts / .mp4 (tùy chọn)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-brand-600">
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -872,8 +889,8 @@
 
     <!-- MODAL XEM TRƯỚC PHÒNG NHƯ KHÁCH XEM (TRƯỚC KHI ĐĂNG HOẶC TỪ KHO PHÒNG) -->
     <div id="roomPreviewModal" onclick="if(event.target===this) closeRoomPreview()"
-        class="hidden fixed inset-0 z-[1380] bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full sm:max-w-3xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+        class="hidden fixed inset-0 z-[1380] bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
+        <div class="bg-white w-full sm:w-[95vw] sm:max-w-5xl max-h-[95vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
             <div class="px-4 sm:px-6 py-2.5 bg-sky-600 text-white text-xs font-bold flex items-center justify-between gap-2">
                 <span><i class="fa-regular fa-eye mr-1.5"></i>Đang xem trước giao diện khách (SĐT chủ nhà, số nhà nội bộ &amp; hoa hồng được ẩn)</span>
                 <button type="button" onclick="closeRoomPreview()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0">
@@ -889,13 +906,17 @@
                 <div class="space-y-2">
                     <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] select-none">
                         <img id="pvMainImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                            onerror="handleImgError(this)" class="w-full h-full object-cover">
+                            onerror="handleImgError(this)" onclick="openAdminLightboxFromPreview()" title="Bấm để phóng to ảnh" class="w-full h-full object-cover cursor-zoom-in">
                         <div id="pvWatermarkLayer"></div>
                         <button type="button" onclick="stepPreviewImage(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10">
                             <i class="fa-solid fa-chevron-left"></i>
                         </button>
                         <button type="button" onclick="stepPreviewImage(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10">
                             <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        <button type="button" onclick="openImageManagerFromPreview()"
+                            class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-xl bg-black/65 hover:bg-black/85 text-white text-xs font-bold backdrop-blur-sm flex items-center gap-1.5 z-10 transition">
+                            <i class="fa-solid fa-table-cells-large"></i><span>Xem tất cả ảnh toàn màn hình</span>
                         </button>
                         <div id="pvImgCounter" class="absolute bottom-2.5 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-bold z-10">1 / 1</div>
                         <div id="pvVideoBadge" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold z-10">
@@ -961,6 +982,129 @@
                 </button>
             </div>
         </div>
+    </div>
+
+    <!-- MODAL XEM & THÊM ẢNH TOÀN MÀN HÌNH (HIỂN THỊ LƯỚI NHIỀU ẢNH LỚN) -->
+    <div id="imageManagerModal" class="hidden fixed inset-0 z-[1420] w-screen h-screen bg-slate-100 flex flex-col">
+        <div class="bg-white border-b border-slate-200 shadow-sm shrink-0">
+            <div class="px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+                        <i class="fa-regular fa-images"></i>
+                    </div>
+                    <h3 id="imgMgrTitle" class="font-extrabold text-slate-900 text-sm sm:text-base truncate">Quản lý ảnh phòng</h3>
+                    <span id="imgMgrCountBadge" class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800 text-xs font-extrabold shrink-0">0 ảnh</span>
+                    <span id="imgMgrWmStatus" class="hidden xl:inline-flex items-center text-[11px] font-semibold text-brand-700"></span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Chọn số ảnh mỗi hàng để xem to nhưng vẫn thấy nhiều ảnh -->
+                    <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-bold">
+                        <span class="hidden md:inline text-slate-500 px-1.5">Số ảnh/hàng:</span>
+                        <button type="button" id="imgMgrColBtn_2" onclick="setImageManagerCols(2)" class="px-2 py-1 rounded-lg transition text-slate-600 hover:text-slate-900">2</button>
+                        <button type="button" id="imgMgrColBtn_3" onclick="setImageManagerCols(3)" class="px-2 py-1 rounded-lg transition text-slate-600 hover:text-slate-900">3</button>
+                        <button type="button" id="imgMgrColBtn_4" onclick="setImageManagerCols(4)" class="px-2 py-1 rounded-lg transition bg-white text-brand-700 shadow-sm">4</button>
+                        <button type="button" id="imgMgrColBtn_5" onclick="setImageManagerCols(5)" class="px-2 py-1 rounded-lg transition text-slate-600 hover:text-slate-900">5</button>
+                        <button type="button" id="imgMgrColBtn_6" onclick="setImageManagerCols(6)" class="px-2 py-1 rounded-lg transition text-slate-600 hover:text-slate-900">6</button>
+                    </div>
+
+                    <button type="button" id="imgMgrFitBtn" onclick="toggleImageManagerFit()"
+                        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5"
+                        title="Chuyển giữa cắt đều khung và xem trọn khung ảnh gốc">
+                        <i class="fa-solid fa-crop-simple"></i><span id="imgMgrFitLabel">Cắt đều</span>
+                    </button>
+
+                    <div id="imgMgrEditActions" class="flex items-center gap-2">
+                        <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-cloud-arrow-up"></i><span>Tải ảnh từ máy</span>
+                            <input type="file" accept="image/*" multiple onchange="handleLocalImageUpload(event)" class="hidden">
+                        </label>
+                    </div>
+
+                    <button type="button" id="imgMgrViewEditBtn" onclick="switchImageManagerToEdit()"
+                        class="hidden px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen-to-square"></i><span>Sửa / Thêm ảnh</span>
+                    </button>
+
+                    <button type="button" onclick="closeImageManagerModal()"
+                        class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-compress"></i><span>Xong</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh thêm nhanh link ảnh ngay trong chế độ toàn màn hình -->
+            <div id="imgMgrLinkBar" class="px-3 sm:px-5 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <textarea id="fsDriveLinksInput" rows="1" placeholder="Dán link ảnh Google Drive / HTTPS (nhiều dòng được) hoặc kéo thả ảnh từ máy tính / Ctrl+V dán ảnh trực tiếp vào đây..."
+                    class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-brand-600 resize-none"></textarea>
+                <button type="button" onclick="addImagesFromLinks('fsDriveLinksInput')"
+                    class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shrink-0">
+                    <i class="fa-solid fa-link mr-1"></i>Thêm link
+                </button>
+                <span class="hidden xl:inline text-[11px] text-slate-500 shrink-0">
+                    <i class="fa-solid fa-up-down-left-right text-brand-600 mr-1"></i>Kéo thả đổi vị trí • Ảnh #1 là Ảnh bìa • Bấm vào ảnh để phóng to
+                </span>
+            </div>
+        </div>
+
+        <div id="imageManagerBody"
+            ondragover="onImageManagerFileDragOver(event)"
+            ondragenter="onImageManagerFileDragEnter(event)"
+            ondragleave="onImageManagerFileDragLeave(event)"
+            ondrop="onImageManagerFileDrop(event)"
+            class="flex-1 overflow-y-auto p-3 sm:p-5 relative transition-colors">
+            <div id="imgMgrDropOverlay" class="hidden fixed inset-4 z-[1430] rounded-3xl border-4 border-dashed border-brand-500 bg-brand-50/90 backdrop-blur-sm items-center justify-center pointer-events-none">
+                <div class="text-center space-y-2 p-6">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-brand-600 text-white flex items-center justify-center text-2xl shadow-lg">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div class="font-extrabold text-lg text-brand-900">Thả ảnh vào đây để tải lên ngay</div>
+                    <div class="text-xs text-brand-700 font-semibold">Hệ thống tự động nén WebP &amp; đóng dấu Logo</div>
+                </div>
+            </div>
+            <div id="imageManagerGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX PHÓNG TO 1 ẢNH CHI TIẾT (CÓ DẢI THUMBNAIL CHUYỂN NHANH) -->
+    <div id="adminImageLightbox" onclick="if(event.target===this) closeAdminLightbox()"
+        class="hidden fixed inset-0 z-[1480] bg-slate-950/95 backdrop-blur-sm flex flex-col">
+        <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-white border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span id="lbCounter" class="px-2.5 py-1 rounded-full bg-white/15 text-xs font-extrabold">1 / 1</span>
+                <span id="lbCoverBadge" class="hidden px-2.5 py-1 rounded-full bg-brand-600 text-white text-xs font-extrabold">★ Ảnh bìa</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="lbSetCoverBtn" onclick="setCoverFromLightbox()"
+                    class="hidden px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
+                    <i class="fa-solid fa-star mr-1"></i>Đặt làm ảnh bìa
+                </button>
+                <button type="button" id="lbDeleteBtn" onclick="deleteFromLightbox()"
+                    class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-trash mr-1"></i>Xóa ảnh
+                </button>
+                <button type="button" onclick="closeAdminLightbox()"
+                    class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 relative flex items-center justify-center p-3 sm:p-6 min-h-0 select-none">
+            <button type="button" onclick="stepAdminLightbox(-1)"
+                class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center z-10 transition">
+                <i class="fa-solid fa-chevron-left text-lg"></i>
+            </button>
+            <div class="relative max-w-full max-h-full flex items-center justify-center">
+                <img id="lbMainImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                    onerror="handleImgError(this)" class="max-h-[76vh] max-w-[92vw] object-contain rounded-xl shadow-2xl">
+                <div id="lbWatermarkLayer"></div>
+            </div>
+            <button type="button" onclick="stepAdminLightbox(1)"
+                class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center z-10 transition">
+                <i class="fa-solid fa-chevron-right text-lg"></i>
+            </button>
+        </div>
+        <div id="lbThumbs" class="px-4 py-3 border-t border-white/10 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
     </div>
 
     <!-- MODAL DÁN TIN ZALO / GOOGLE SHEETS -->
@@ -1162,6 +1306,16 @@ let confirmModalAction = null;
 let previewRoomData = null;
 let previewImgIdx = 0;
 let previewFromForm = false;
+let imgMgrMode = 'edit'; // 'edit' (gắn với formImages) | 'view' (xem ảnh phòng có sẵn)
+let imgMgrViewImages = [];
+let imgMgrViewRoomId = '';
+let imgMgrViewTitle = '';
+let imgMgrCols = 4;
+let imgMgrFitMode = 'cover'; // 'cover' | 'contain'
+let imgMgrDragDepth = 0;
+let lbIdx = 0;
+let lbEditable = false;
+let lbSourceList = [];
 
 function getLockState() {
     const st = loadFromStorage(STORAGE_KEYS.lockout, { attempts: 0, lockedUntil: 0 });
@@ -1859,7 +2013,11 @@ function renderAdminRooms() {
             <td class="p-3"><input type="checkbox" ${checked} onchange="toggleSelectAdminRow('${sid}', this.checked)" class="rounded"></td>
             <td class="p-3">
                 <div class="flex items-center gap-3">
-                    <img src="${escapeHtml(imgSrc)}" loading="lazy" decoding="async" onerror="handleImgError(this)" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200">
+                    <button type="button" onclick="openImageManagerForRoom('${sid}')" title="Xem tất cả ảnh toàn màn hình"
+                        class="relative w-14 h-12 rounded-xl overflow-hidden shrink-0 border border-slate-200 group focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <img src="${escapeHtml(imgSrc)}" loading="lazy" decoding="async" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition">
+                        <span class="absolute bottom-0.5 right-0.5 px-1 py-0.2 rounded bg-black/70 text-white text-[9px] font-bold leading-tight">${(r.images && r.images.length) || 0}</span>
+                    </button>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <span class="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 font-extrabold text-[11px]">${escapeHtml(r.code)}</span>
@@ -1924,7 +2082,11 @@ function renderAdminRooms() {
         return `
         <div class="bg-white rounded-2xl border ${isOverdue ? 'border-rose-400 border-l-4 border-l-rose-600 bg-rose-50/40' : 'border-slate-200'} p-3.5 shadow-sm space-y-2.5">
             <div class="flex gap-3">
-                <img src="${escapeHtml(imgSrc)}" loading="lazy" decoding="async" onerror="handleImgError(this)" class="w-16 h-16 rounded-xl object-cover shrink-0">
+                <button type="button" onclick="openImageManagerForRoom('${sid}')" title="Xem tất cả ảnh toàn màn hình"
+                    class="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-slate-200">
+                    <img src="${escapeHtml(imgSrc)}" loading="lazy" decoding="async" onerror="handleImgError(this)" class="w-full h-full object-cover">
+                    <span class="absolute bottom-0.5 right-0.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-bold leading-none">${(r.images && r.images.length) || 0} ảnh</span>
+                </button>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2">
                         <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-700 font-extrabold text-xs">${escapeHtml(r.code)}</span>
@@ -2244,6 +2406,8 @@ function openRoomForm(id = null) {
 }
 function closeRoomForm() {
     cancelPendingGeocode();
+    closeAdminLightbox();
+    closeImageManagerModal();
     document.getElementById('roomFormModal').classList.add('hidden');
 }
 function cancelPendingGeocode() {
@@ -2633,8 +2797,8 @@ async function uploadDataUrlToCloudinary(dataUrl, cloudName, uploadPreset) {
         return data && data.secure_url ? sanitizeUrl(data.secure_url, false) : '';
     } catch { return ''; }
 }
-async function handleLocalImageUpload(e) {
-    const files = Array.from(e.target.files || []);
+async function processAndAddImageFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => f && (!f.type || f.type.startsWith('image/')));
     if (!files.length) return;
     const useCloud = Boolean(deployConfig.cloudName && deployConfig.uploadPreset);
     showToast(useCloud ? `Đang nén WebP, đóng dấu & đẩy ${files.length} ảnh lên Cloudinary...` : `Đang nén WebP & đóng dấu ${files.length} ảnh...`, 'info');
@@ -2648,29 +2812,47 @@ async function handleLocalImageUpload(e) {
         formImages.push(dataUrl);
         okCount++;
     }
-    e.target.value = '';
     renderFormImagesPreview();
     showToast(`Đã thêm ${okCount} ảnh thành công!`);
 }
-function addImagesFromLinks() {
-    const raw = document.getElementById('fDriveLinksInput').value.trim();
+async function handleLocalImageUpload(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    await processAndAddImageFiles(files);
+}
+function addImagesFromLinks(inputId = 'fDriveLinksInput') {
+    const el = document.getElementById(inputId) || document.getElementById('fDriveLinksInput');
+    const raw = (el ? el.value : '').trim();
     if (!raw) return;
     const lines = raw.split(/\n+/).map(l => convertDriveUrl(l)).filter(Boolean);
+    if (!lines.length) return showToast('Không tìm thấy link ảnh hợp lệ!', 'error');
     formImages.push(...lines);
-    document.getElementById('fDriveLinksInput').value = '';
+    if (el) el.value = '';
     renderFormImagesPreview();
     showToast(`Đã thêm ${lines.length} ảnh từ Link!`);
 }
+function removeFormImage(idx) {
+    if (idx < 0 || idx >= formImages.length) return;
+    formImages.splice(idx, 1);
+    renderFormImagesPreview();
+}
 function renderFormImagesPreview() {
     const wrap = document.getElementById('formImagesPreview');
+    const badge = document.getElementById('formImgCountBadge');
+    if (badge) badge.textContent = `${formImages.length} ảnh`;
     if (!formImages.length) {
-        wrap.innerHTML = '<div class="text-xs text-slate-400">Chưa có ảnh nào (sẽ dùng ảnh mặc định nếu để trống).</div>';
+        wrap.innerHTML = '<div class="p-4 rounded-xl border border-dashed border-slate-300 bg-white text-center text-xs text-slate-500">Chưa có ảnh nào (sẽ dùng ảnh mặc định nếu để trống). Bạn có thể bấm <b>Tải ảnh từ máy</b> hoặc <b>Xem &amp; thêm ảnh toàn màn hình</b>.</div>';
+        syncImageManagerIfOpen();
         return;
     }
     const hintHtml = formImages.length > 1
-        ? '<div class="w-full text-[11px] text-slate-500 flex items-center gap-1"><i class="fa-solid fa-up-down-left-right text-brand-600"></i>Trên máy tính giữ chuột trái kéo thả; trên điện thoại bấm mũi tên <b>← / →</b> để đổi vị trí (ảnh số 1 là Ảnh bìa).</div>'
-        : '';
-    wrap.innerHTML = hintHtml + formImages.map((src, i) => `
+        ? '<div class="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2"><span><i class="fa-solid fa-up-down-left-right text-brand-600 mr-1"></i>Kéo thả ảnh hoặc bấm <b>← / →</b> để đổi vị trí (ảnh #1 là Ảnh bìa). Bấm vào ảnh để phóng to.</span></div>'
+        : '<div class="text-[11px] text-slate-500">Bấm vào ảnh để phóng to, hoặc bấm <b>Xem &amp; thêm ảnh toàn màn hình</b> để thao tác rộng rãi hơn.</div>';
+    const cardsHtml = formImages.map((src, i) => {
+        const cleanSrc = sanitizeUrl(src, true) || window.FALLBACK_ROOM_IMG;
+        const wmHtml = renderWatermarkOverlayHtml(watermarkConfig, cleanSrc.startsWith('data:'));
+        return `
         <div draggable="true"
             ondragstart="onFormImgDragStart(event, ${i})"
             ondragover="onFormImgDragOver(event)"
@@ -2679,20 +2861,29 @@ function renderFormImagesPreview() {
             ondrop="onFormImgDrop(event, ${i})"
             ondragend="onFormImgDragEnd(event)"
             title="Giữ chuột trái kéo hoặc bấm ← / → để đổi vị trí"
-            class="img-drag-item relative group w-24 h-24 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 ${i === 0 ? 'border-brand-600' : 'border-slate-200'}">
-            <img src="${escapeHtml(sanitizeUrl(src, true) || window.FALLBACK_ROOM_IMG)}" draggable="false" onerror="handleImgError(this)" class="w-full h-full object-cover pointer-events-none">
-            <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-bold pointer-events-none">${i + 1}</span>
-            ${i === 0
-                ? '<span class="absolute top-1 left-6 px-1.5 py-0.5 rounded bg-brand-600/95 text-white text-[8px] font-bold pointer-events-none">Bìa</span>'
-                : ''}
-            <button type="button" onmousedown="event.stopPropagation()" onclick="formImages.splice(${i},1); renderFormImagesPreview()" class="absolute top-1 right-1 w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-[10px] flex items-center justify-center shadow">&times;</button>
-            <div class="absolute bottom-0 inset-x-0 bg-black/65 flex items-center justify-between px-1 py-0.5">
-                <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="w-6 h-6 sm:w-5 sm:h-5 rounded bg-white/20 hover:bg-white/40 disabled:opacity-30 text-white text-[10px] flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
-                ${i > 0 ? `<button type="button" onmousedown="event.stopPropagation()" onclick="setCoverImage(${i})" class="text-[9px] font-bold text-amber-300 px-1">Bìa</button>` : '<span class="text-[9px] font-bold text-emerald-300">★</span>'}
-                <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, 1)" ${i === formImages.length - 1 ? 'disabled' : ''} class="w-6 h-6 sm:w-5 sm:h-5 rounded bg-white/20 hover:bg-white/40 disabled:opacity-30 text-white text-[10px] flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
+            class="img-drag-item bg-white rounded-xl overflow-hidden border-2 ${i === 0 ? 'border-brand-600 shadow-sm' : 'border-slate-200'} flex flex-col">
+            <div onclick="openAdminLightbox(${i}, true)" class="relative aspect-[4/3] bg-slate-900 overflow-hidden cursor-zoom-in group">
+                <img src="${escapeHtml(cleanSrc)}" draggable="false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-[1.03] transition pointer-events-none">
+                ${wmHtml}
+                <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-extrabold pointer-events-none z-10">#${i + 1}${i === 0 ? ' • Bìa' : ''}</span>
+                <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); removeFormImage(${i})" title="Xóa ảnh"
+                    class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs flex items-center justify-center shadow z-10">&times;</button>
             </div>
-        </div>
-    `).join('');
+            <div class="px-1.5 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-1">
+                <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Chuyển sang trái"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 disabled:opacity-30 text-slate-700 text-[11px] flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
+                ${i > 0
+                    ? `<button type="button" onmousedown="event.stopPropagation()" onclick="setCoverImage(${i})" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-extrabold truncate">Đặt bìa</button>`
+                    : '<span class="flex-1 text-center text-[10px] font-extrabold text-brand-700">★ Ảnh bìa</span>'}
+                <button type="button" onmousedown="event.stopPropagation()" onclick="openAdminLightbox(${i}, true)" title="Phóng to ảnh"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-sky-700 text-[11px] flex items-center justify-center"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, 1)" ${i === formImages.length - 1 ? 'disabled' : ''} title="Chuyển sang phải"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 disabled:opacity-30 text-slate-700 text-[11px] flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>`;
+    }).join('');
+    wrap.innerHTML = `${hintHtml}<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">${cardsHtml}</div>`;
+    syncImageManagerIfOpen();
 }
 function moveFormImage(idx, delta) {
     const target = idx + delta;
@@ -2708,21 +2899,24 @@ function onFormImgDragStart(e, idx) {
     e.currentTarget.classList.add('dragging');
 }
 function onFormImgDragOver(e) {
+    if (e.dataTransfer && e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files')) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
 }
 function onFormImgDragEnter(e, idx) {
-    e.preventDefault();
     if (dragFormImgIdx === null || dragFormImgIdx === idx) return;
+    e.preventDefault();
     e.currentTarget.classList.add('drag-over');
 }
 function onFormImgDragLeave(e) {
     e.currentTarget.classList.remove('drag-over');
 }
 function onFormImgDrop(e, targetIdx) {
+    if (dragFormImgIdx === null) return;
     e.preventDefault();
+    e.stopPropagation();
     e.currentTarget.classList.remove('drag-over');
-    if (dragFormImgIdx === null || dragFormImgIdx === targetIdx) return;
+    if (dragFormImgIdx === targetIdx) return;
     const [moved] = formImages.splice(dragFormImgIdx, 1);
     formImages.splice(targetIdx, 0, moved);
     dragFormImgIdx = null;
@@ -2731,12 +2925,261 @@ function onFormImgDrop(e, targetIdx) {
 function onFormImgDragEnd(e) {
     dragFormImgIdx = null;
     e.currentTarget.classList.remove('dragging');
-    document.querySelectorAll('#formImagesPreview .drag-over').forEach(el => el.classList.remove('drag-over'));
+    document.querySelectorAll('#formImagesPreview .drag-over, #imageManagerGrid .drag-over').forEach(el => el.classList.remove('drag-over'));
 }
 function setCoverImage(idx) {
+    if (idx <= 0 || idx >= formImages.length) return;
     const [img] = formImages.splice(idx, 1);
     formImages.unshift(img);
     renderFormImagesPreview();
+}
+
+/* ===================== QUẢN LÝ & XEM ẢNH TOÀN MÀN HÌNH (LƯỚI NHIỀU ẢNH) ===================== */
+function getImageManagerGridClass(cols) {
+    const map = {
+        2: 'grid grid-cols-1 sm:grid-cols-2 gap-4',
+        3: 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4',
+        4: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4',
+        5: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3',
+        6: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3'
+    };
+    return map[cols] || map[4];
+}
+function setImageManagerCols(cols) {
+    imgMgrCols = [2, 3, 4, 5, 6].includes(cols) ? cols : 4;
+    [2, 3, 4, 5, 6].forEach(n => {
+        const btn = document.getElementById('imgMgrColBtn_' + n);
+        if (!btn) return;
+        btn.className = n === imgMgrCols
+            ? 'px-2 py-1 rounded-lg transition bg-white text-brand-700 shadow-sm'
+            : 'px-2 py-1 rounded-lg transition text-slate-600 hover:text-slate-900';
+    });
+    renderImageManagerGrid();
+}
+function toggleImageManagerFit() {
+    imgMgrFitMode = imgMgrFitMode === 'cover' ? 'contain' : 'cover';
+    const label = document.getElementById('imgMgrFitLabel');
+    if (label) label.textContent = imgMgrFitMode === 'cover' ? 'Cắt đều' : 'Trọn ảnh';
+    renderImageManagerGrid();
+}
+function openImageManagerModal(mode = 'edit', viewOpts = null) {
+    imgMgrMode = mode === 'view' ? 'view' : 'edit';
+    if (imgMgrMode === 'view' && viewOpts) {
+        imgMgrViewImages = Array.isArray(viewOpts.images) ? [...viewOpts.images] : [];
+        imgMgrViewRoomId = viewOpts.roomId || '';
+        imgMgrViewTitle = viewOpts.title || 'Xem ảnh phòng';
+    } else {
+        imgMgrViewImages = [];
+        imgMgrViewRoomId = '';
+        const code = (document.getElementById('fCode')?.value || '').trim().toUpperCase();
+        imgMgrViewTitle = code ? `Ảnh phòng ${code}` : 'Quản lý ảnh phòng';
+    }
+
+    const isEdit = imgMgrMode === 'edit';
+    document.getElementById('imgMgrTitle').textContent = imgMgrViewTitle;
+    document.getElementById('imgMgrEditActions').classList.toggle('hidden', !isEdit);
+    document.getElementById('imgMgrLinkBar').classList.toggle('hidden', !isEdit);
+    document.getElementById('imgMgrViewEditBtn').classList.toggle('hidden', isEdit || !imgMgrViewRoomId);
+    document.getElementById('imgMgrWmStatus').textContent = watermarkConfig.enabled
+        ? `✓ Đóng dấu Logo (${watermarkConfig.text || 'Ảnh Logo'})`
+        : 'Đang tắt đóng dấu Logo';
+
+    setImageManagerCols(imgMgrCols);
+    document.getElementById('imageManagerModal').classList.remove('hidden');
+}
+function closeImageManagerModal() {
+    imgMgrDragDepth = 0;
+    document.getElementById('imageManagerBody')?.classList.remove('fs-drop-active');
+    document.getElementById('imageManagerModal').classList.add('hidden');
+}
+function openImageManagerForRoom(id) {
+    const r = rooms.find(x => x.id === id);
+    if (!r) return;
+    openImageManagerModal('view', {
+        roomId: r.id,
+        title: `Ảnh phòng ${r.code} — ${r.title}`,
+        images: (r.images && r.images.length) ? r.images : [window.FALLBACK_ROOM_IMG]
+    });
+}
+function openImageManagerFromPreview() {
+    if (!previewRoomData) return;
+    if (previewFromForm) {
+        openImageManagerModal('edit');
+    } else {
+        openImageManagerModal('view', {
+            roomId: previewRoomData.id || '',
+            title: `Ảnh phòng ${previewRoomData.code || ''} — ${previewRoomData.title || ''}`,
+            images: (previewRoomData.images && previewRoomData.images.length) ? previewRoomData.images : [window.FALLBACK_ROOM_IMG]
+        });
+    }
+}
+function switchImageManagerToEdit() {
+    const rid = imgMgrViewRoomId;
+    if (!rid) return;
+    closeImageManagerModal();
+    closeRoomPreview();
+    openRoomForm(rid);
+    openImageManagerModal('edit');
+}
+function syncImageManagerIfOpen() {
+    const modal = document.getElementById('imageManagerModal');
+    if (modal && !modal.classList.contains('hidden') && imgMgrMode === 'edit') {
+        renderImageManagerGrid();
+    }
+}
+function renderImageManagerGrid() {
+    const isEdit = imgMgrMode === 'edit';
+    const list = isEdit ? formImages : imgMgrViewImages;
+    document.getElementById('imgMgrCountBadge').textContent = `${list.length} ảnh`;
+    const grid = document.getElementById('imageManagerGrid');
+    grid.className = getImageManagerGridClass(imgMgrCols);
+
+    const imgFitClass = imgMgrFitMode === 'contain' ? 'object-contain bg-slate-900' : 'object-cover';
+    const cards = list.map((src, i) => {
+        const cleanSrc = sanitizeUrl(src, true) || window.FALLBACK_ROOM_IMG;
+        const wmHtml = renderWatermarkOverlayHtml(watermarkConfig, cleanSrc.startsWith('data:'));
+        const dragAttrs = isEdit ? `draggable="true"
+            ondragstart="onFormImgDragStart(event, ${i})"
+            ondragover="onFormImgDragOver(event)"
+            ondragenter="onFormImgDragEnter(event, ${i})"
+            ondragleave="onFormImgDragLeave(event)"
+            ondrop="onFormImgDrop(event, ${i})"
+            ondragend="onFormImgDragEnd(event)"` : '';
+        return `
+        <div ${dragAttrs} class="${isEdit ? 'img-drag-item ' : ''}bg-white rounded-2xl overflow-hidden border-2 ${i === 0 ? 'border-brand-600 ring-2 ring-brand-200/70' : 'border-slate-200'} shadow-sm hover:shadow-md transition flex flex-col">
+            <div onclick="openAdminLightbox(${i}, ${isEdit})" class="relative aspect-[4/3] bg-slate-900 overflow-hidden cursor-zoom-in group">
+                <img src="${escapeHtml(cleanSrc)}" draggable="false" loading="lazy" onerror="handleImgError(this)" class="w-full h-full ${imgFitClass} group-hover:scale-[1.02] transition pointer-events-none">
+                ${wmHtml}
+                <div class="absolute top-2 left-2 flex items-center gap-1.5 z-10 pointer-events-none">
+                    <span class="px-2 py-0.5 rounded-lg bg-black/70 text-white text-xs font-extrabold">#${i + 1}</span>
+                    ${i === 0 ? '<span class="px-2 py-0.5 rounded-lg bg-brand-600 text-white text-[11px] font-extrabold shadow">★ Ảnh bìa</span>' : ''}
+                </div>
+                ${isEdit ? `<button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); removeFormImage(${i})" title="Xóa ảnh này"
+                    class="absolute top-2 right-2 w-8 h-8 rounded-full bg-rose-600/95 hover:bg-rose-700 text-white text-sm flex items-center justify-center shadow-md z-10"><i class="fa-solid fa-xmark"></i></button>` : ''}
+            </div>
+            <div class="px-2.5 py-2 bg-white border-t border-slate-100 flex items-center justify-between gap-1.5">
+                ${isEdit ? `
+                    <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Di chuyển sang trái"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-chevron-left"></i></button>
+                    ${i > 0
+                        ? `<button type="button" onmousedown="event.stopPropagation()" onclick="setCoverImage(${i})" class="flex-1 py-1.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-extrabold truncate">Đặt làm bìa</button>`
+                        : '<span class="flex-1 text-center text-xs font-extrabold text-brand-700 truncate">★ Ảnh bìa</span>'}
+                    <button type="button" onmousedown="event.stopPropagation()" onclick="openAdminLightbox(${i}, true)" title="Phóng to chi tiết"
+                        class="w-8 h-8 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                    <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, 1)" ${i === list.length - 1 ? 'disabled' : ''} title="Di chuyển sang phải"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-chevron-right"></i></button>
+                ` : `
+                    <span class="text-xs font-bold text-slate-600">${i === 0 ? '★ Ảnh bìa (#1)' : `Ảnh số #${i + 1}`}</span>
+                    <button type="button" onclick="openAdminLightbox(${i}, false)"
+                        class="px-3 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold inline-flex items-center gap-1">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i><span>Phóng to</span>
+                    </button>
+                `}
+            </div>
+        </div>`;
+    }).join('');
+
+    const addTileHtml = isEdit ? `
+        <label class="cursor-pointer rounded-2xl border-2 border-dashed border-brand-400 bg-white hover:bg-brand-50/70 transition flex flex-col items-center justify-center gap-2 p-6 min-h-[210px] text-center group">
+            <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-700 group-hover:bg-brand-600 group-hover:text-white flex items-center justify-center text-xl transition">
+                <i class="fa-solid fa-plus"></i>
+            </div>
+            <div class="font-extrabold text-sm text-slate-800">Thêm ảnh từ máy</div>
+            <div class="text-[11px] text-slate-500">Chọn nhiều ảnh cùng lúc<br>hoặc kéo thả / bấm Ctrl+V</div>
+            <input type="file" accept="image/*" multiple onchange="handleLocalImageUpload(event)" class="hidden">
+        </label>` : '';
+
+    grid.innerHTML = cards + addTileHtml;
+}
+
+function isFileDragEvent(e) {
+    return Boolean(e.dataTransfer && e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files'));
+}
+function onImageManagerFileDragEnter(e) {
+    if (imgMgrMode !== 'edit' || !isFileDragEvent(e)) return;
+    e.preventDefault();
+    imgMgrDragDepth++;
+    document.getElementById('imageManagerBody')?.classList.add('fs-drop-active');
+}
+function onImageManagerFileDragOver(e) {
+    if (imgMgrMode !== 'edit' || !isFileDragEvent(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+}
+function onImageManagerFileDragLeave(e) {
+    if (imgMgrMode !== 'edit' || !isFileDragEvent(e)) return;
+    imgMgrDragDepth = Math.max(0, imgMgrDragDepth - 1);
+    if (imgMgrDragDepth === 0) document.getElementById('imageManagerBody')?.classList.remove('fs-drop-active');
+}
+async function onImageManagerFileDrop(e) {
+    if (imgMgrMode !== 'edit' || !isFileDragEvent(e)) return;
+    e.preventDefault();
+    imgMgrDragDepth = 0;
+    document.getElementById('imageManagerBody')?.classList.remove('fs-drop-active');
+    const files = e.dataTransfer?.files;
+    if (files && files.length) await processAndAddImageFiles(files);
+}
+
+/* ===================== LIGHTBOX PHÓNG TO 1 ẢNH CHI TIẾT ===================== */
+function openAdminLightbox(idx, editable) {
+    lbEditable = !!editable;
+    lbSourceList = lbEditable ? formImages : imgMgrViewImages;
+    if (!lbSourceList.length) return;
+    lbIdx = Math.max(0, Math.min(idx, lbSourceList.length - 1));
+    document.getElementById('adminImageLightbox').classList.remove('hidden');
+    renderAdminLightbox();
+}
+function openAdminLightboxFromPreview() {
+    if (!previewRoomData) return;
+    imgMgrViewImages = (previewRoomData.images && previewRoomData.images.length) ? [...previewRoomData.images] : [window.FALLBACK_ROOM_IMG];
+    openAdminLightbox(previewImgIdx || 0, false);
+}
+function renderAdminLightbox() {
+    const list = lbEditable ? formImages : lbSourceList;
+    if (!list.length) { closeAdminLightbox(); return; }
+    if (lbIdx >= list.length) lbIdx = list.length - 1;
+    if (lbIdx < 0) lbIdx = 0;
+
+    const src = sanitizeUrl(list[lbIdx], true) || window.FALLBACK_ROOM_IMG;
+    const imgEl = document.getElementById('lbMainImg');
+    imgEl.dataset.fallbackApplied = '';
+    imgEl.dataset.driveRetried = '';
+    imgEl.src = src;
+
+    document.getElementById('lbCounter').textContent = `${lbIdx + 1} / ${list.length}`;
+    document.getElementById('lbCoverBadge').classList.toggle('hidden', lbIdx !== 0);
+    document.getElementById('lbSetCoverBtn').classList.toggle('hidden', !lbEditable || lbIdx === 0);
+    document.getElementById('lbDeleteBtn').classList.toggle('hidden', !lbEditable);
+    document.getElementById('lbWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
+
+    document.getElementById('lbThumbs').innerHTML = list.map((s, i) => `
+        <button type="button" onclick="lbIdx=${i}; renderAdminLightbox()"
+            class="relative w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 ${i === lbIdx ? 'border-brand-500 ring-2 ring-brand-400/60' : 'border-white/20 opacity-70 hover:opacity-100'} transition">
+            <img src="${escapeHtml(sanitizeUrl(s, true) || window.FALLBACK_ROOM_IMG)}" onerror="handleImgError(this)" class="w-full h-full object-cover">
+            <span class="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-white text-[9px] font-bold">${i + 1}</span>
+        </button>
+    `).join('');
+}
+function stepAdminLightbox(delta) {
+    const list = lbEditable ? formImages : lbSourceList;
+    if (!list.length) return;
+    lbIdx = (lbIdx + delta + list.length) % list.length;
+    renderAdminLightbox();
+}
+function setCoverFromLightbox() {
+    if (!lbEditable || lbIdx <= 0 || lbIdx >= formImages.length) return;
+    setCoverImage(lbIdx);
+    lbIdx = 0;
+    renderAdminLightbox();
+    showToast('Đã đặt làm ảnh bìa (#1)!');
+}
+function deleteFromLightbox() {
+    if (!lbEditable || lbIdx < 0 || lbIdx >= formImages.length) return;
+    removeFormImage(lbIdx);
+    renderAdminLightbox();
+}
+function closeAdminLightbox() {
+    document.getElementById('adminImageLightbox').classList.add('hidden');
 }
 
 async function saveRoomForm(e) {
@@ -4030,14 +4473,34 @@ function downloadDeployFile(kind) {
     showToast(`Đã tải ${kind === 'sql' ? 'supabase-setup.sql' : '_worker.js'}!`);
 }
 
-/* Đóng modal bằng phím Esc */
+/* Đóng modal bằng phím Esc & chuyển ảnh bằng phím mũi tên */
 document.addEventListener('keydown', (e) => {
+    const lbOpen = !document.getElementById('adminImageLightbox').classList.contains('hidden');
+    if (lbOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        stepAdminLightbox(e.key === 'ArrowLeft' ? -1 : 1);
+        return;
+    }
     if (e.key !== 'Escape') return;
     if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirmModal();
+    else if (lbOpen) closeAdminLightbox();
+    else if (!document.getElementById('imageManagerModal').classList.contains('hidden')) closeImageManagerModal();
     else if (!document.getElementById('roomPreviewModal').classList.contains('hidden')) closeRoomPreview();
     else if (!document.getElementById('telegramModal').classList.contains('hidden')) closeTelegramModal();
     else if (!document.getElementById('importModal').classList.contains('hidden')) closeImportModal();
     else if (!document.getElementById('roomFormModal').classList.contains('hidden')) closeRoomForm();
+});
+
+/* Dán ảnh trực tiếp bằng Ctrl+V khi đang mở form phòng hoặc quản lý ảnh toàn màn hình */
+document.addEventListener('paste', (e) => {
+    const imgMgrOpen = !document.getElementById('imageManagerModal').classList.contains('hidden') && imgMgrMode === 'edit';
+    const roomFormOpen = !document.getElementById('roomFormModal').classList.contains('hidden');
+    if (!imgMgrOpen && !roomFormOpen) return;
+    const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+    const files = items.filter(it => it.kind === 'file' && it.type && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+    if (!files.length) return;
+    e.preventDefault();
+    processAndAddImageFiles(files);
 });
 
 document.addEventListener('DOMContentLoaded', checkAuthOnLoad);
