@@ -944,11 +944,42 @@ export default {
         if (url.pathname === '/api/notify') return handleLegacyNotify(request, env, url);
 
         const assetResp = await env.ASSETS.fetch(request);
+        const isHomeHtml = url.pathname === '/' || url.pathname === '/index.html';
+        if (isHomeHtml && assetResp.status === 200 && String(assetResp.headers.get('Content-Type') || '').includes('text/html')) {
+            const turnstile = getTurnstileConfig(env);
+            const captchaVerified = turnstile.enabled ? await verifyGateCookie(request, env) : true;
+            const vapidPub = String(env.VAPID_PUBLIC_KEY || '').trim() || (cachedVapidConfig && cachedVapidConfig.publicKey) || '';
+            const initCfg = {
+                ok: true,
+                captchaEnabled: turnstile.enabled,
+                captchaVerified,
+                turnstileSiteKey: turnstile.enabled ? turnstile.siteKey : '',
+                pushEnabled: Boolean(vapidPub),
+                vapidPublicKey: vapidPub
+            };
+            const safeCfgJson = JSON.stringify(initCfg).replace(/</g, '\\u003c');
+            const preopenStyle = (turnstile.enabled && !captchaVerified)
+                ? '<style id="gate-preopen">#captchaGateModal.hidden{display:flex}</style>'
+                : '';
+            const injected = `<script>window.__INITIAL_CONFIG__=${safeCfgJson};</script>${preopenStyle}`;
+            let html = await assetResp.text();
+            if (html.includes('<!--__INITIAL_CONFIG__-->')) {
+                html = html.replace('<!--__INITIAL_CONFIG__-->', injected);
+            } else {
+                html = html.replace('</head>', `${injected}</head>`);
+            }
+            const h = new Headers(assetResp.headers);
+            h.delete('Content-Length');
+            h.delete('Content-Encoding');
+            h.delete('ETag');
+            h.set('Cache-Control', turnstile.enabled ? 'private, no-store, no-cache, must-revalidate' : 'public, max-age=60, stale-while-revalidate=300');
+            return withSecurityHeaders(new Response(html, { status: 200, headers: h }));
+        }
         const extra = {};
         if (url.pathname.endsWith('admin.html')) {
             extra['Cache-Control'] = 'no-store';
             extra['X-Robots-Tag'] = 'noindex, nofollow';
-        } else if (url.pathname === '/' || url.pathname.endsWith('.html')) {
+        } else if (url.pathname.endsWith('.html')) {
             extra['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300';
         }
         return withSecurityHeaders(assetResp, extra);
