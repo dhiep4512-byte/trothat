@@ -122,11 +122,7 @@
                     <div class="text-[10px] text-slate-500 hidden sm:block leading-none">Phòng thật • Giá thật • Bản đồ 12 quận</div>
                 </div>
             </button>
-            <div class="flex items-center gap-1.5 sm:gap-2 relative">
-                <button id="notifNavBtn" onclick="toggleNotifPanel()" title="Thông báo phòng mới" class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center shadow-sm transition">
-                    <i class="fa-regular fa-bell text-sm"></i>
-                    <span id="notifBadge" class="hidden -top-1 -right-1 absolute min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
-                </button>
+            <div class="flex items-center gap-2">
                 <button id="compareNavBtn" onclick="openCompareModal()" class="relative inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition">
                     <i class="fa-solid fa-scale-balanced text-brand-600"></i>
                     <span class="hidden xs:inline sm:inline">So sánh</span>
@@ -137,17 +133,6 @@
                     <span>Đã lưu</span>
                     <span id="savedCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
                 </button>
-                <div id="notifPanel" class="hidden absolute right-0 top-11 w-[calc(100vw-20px)] max-w-sm bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50">
-                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-xs sm:text-sm text-slate-900"><i class="fa-solid fa-bell text-brand-600 mr-1.5"></i>Thông báo phòng mới</span>
-                        <button id="notifPushToggleBtn" onclick="enablePushNotifications(true)" class="px-2.5 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">Bật thông báo đẩy</button>
-                    </div>
-                    <div id="notifPanelList" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
-                    <div id="notifPanelFooter" class="hidden px-4 py-2 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-[11px]">
-                        <button onclick="markAllNotifsRead()" class="font-bold text-brand-700 hover:underline">Đánh dấu đã xem</button>
-                        <button onclick="clearNotifHistory()" class="font-semibold text-slate-500 hover:text-rose-600">Xóa lịch sử</button>
-                    </div>
-                </div>
             </div>
         </div>
     </header>
@@ -209,19 +194,6 @@
         </div>
         </div>
     </section>
-
-    <div id="pushPromptBar" class="hidden bg-brand-50 border-b border-brand-200">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-brand-900 text-xs sm:text-sm font-semibold">
-                <i class="fa-solid fa-bell text-brand-600 animate-bounce"></i>
-                <span>Nhận thông báo tự động ngay khi TrọThật đăng phòng mới!</span>
-            </div>
-            <div class="flex items-center gap-2 ml-auto">
-                <button onclick="enablePushNotifications(false)" class="px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">Bật thông báo</button>
-                <button onclick="dismissPushPrompt()" class="px-2.5 py-1.5 rounded-full text-slate-500 hover:text-slate-800 text-xs font-semibold">Để sau</button>
-            </div>
-        </div>
-    </div>
 
     <div id="newRoomAlertBanner" class="hidden bg-amber-50 border-b border-amber-200">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -868,38 +840,12 @@ function urlBase64ToUint8Array(base64String) {
     for (let i = 0; i < rawData.length; ++i) out[i] = rawData.charCodeAt(i);
     return out;
 }
-function updatePushPromptUI() {
-    const bar = document.getElementById('pushPromptBar');
-    const toggleBtn = document.getElementById('notifPushToggleBtn');
-    const supported = ('Notification' in window);
-    const perm = supported ? Notification.permission : 'denied';
-    const dismissed = Boolean(loadFromStorage(STORAGE_KEYS.pushDismissed, false));
-    if (bar) bar.classList.toggle('hidden', !supported || perm !== 'default' || dismissed);
-    if (toggleBtn) {
-        if (!supported) {
-            toggleBtn.textContent = 'Không hỗ trợ';
-            toggleBtn.disabled = true;
-        } else if (perm === 'granted') {
-            toggleBtn.textContent = '✓ Đang nhận tin';
-            toggleBtn.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold';
-        } else if (perm === 'denied') {
-            toggleBtn.textContent = 'Đã chặn trên trình duyệt';
-            toggleBtn.className = 'px-2.5 py-1 rounded-full bg-slate-200 text-slate-500 text-[11px] font-bold';
-        } else {
-            toggleBtn.textContent = 'Bật thông báo đẩy';
-            toggleBtn.className = 'px-2.5 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition';
-        }
-    }
-}
-function dismissPushPrompt() {
-    saveToStorage(STORAGE_KEYS.pushDismissed, true);
-    updatePushPromptUI();
-}
+let autoPushAttempted = false;
 async function registerServiceWorkerAndSyncPush() {
     if (!isHttpHosted || !('serviceWorker' in navigator)) return;
     try {
         swRegistration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        if (Notification && Notification.permission === 'granted' && pushConfig.enabled && pushConfig.vapidPublicKey && swRegistration.pushManager) {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && pushConfig.enabled && pushConfig.vapidPublicKey && swRegistration.pushManager) {
             const existing = await swRegistration.pushManager.getSubscription();
             const sub = existing || await swRegistration.pushManager.subscribe({
                 userVisibleOnly: true,
@@ -914,74 +860,38 @@ async function registerServiceWorkerAndSyncPush() {
         }
     } catch {}
 }
-async function enablePushNotifications(fromPanel) {
-    if (!('Notification' in window)) return showToast('Trình duyệt này chưa hỗ trợ thông báo.', 'error');
-    if (Notification.permission === 'denied') {
-        return showToast('Bạn đã chặn thông báo. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để bật lại!', 'info');
-    }
-    try {
-        const perm = await Notification.requestPermission();
-        updatePushPromptUI();
-        if (perm !== 'granted') {
-            if (fromPanel) showToast('Bạn chưa cấp quyền thông báo.', 'info');
-            return;
-        }
+async function tryAutoSubscribePush() {
+    if (typeof Notification === 'undefined') return;
+    if (Notification.permission === 'granted') {
         await registerServiceWorkerAndSyncPush();
-        showToast('Đã bật thông báo! Bạn sẽ nhận tin ngay khi có phòng mới đăng.');
-    } catch {
-        showToast('Không thể bật thông báo lúc này.', 'error');
-    }
-}
-function renderNotifPanel() {
-    const unread = recentNotifs.filter(n => !n.read).length;
-    const badge = document.getElementById('notifBadge');
-    if (badge) {
-        badge.textContent = unread > 9 ? '9+' : String(unread);
-        badge.classList.toggle('hidden', unread === 0);
-    }
-    const listEl = document.getElementById('notifPanelList');
-    const footerEl = document.getElementById('notifPanelFooter');
-    if (!listEl) return;
-    if (!recentNotifs.length) {
-        listEl.innerHTML = '<div class="p-6 text-center text-slate-400">Chưa có thông báo phòng mới nào gần đây.<br><span class="text-[11px]">Hệ thống sẽ tự báo ngay khi có phòng mới đăng.</span></div>';
-        if (footerEl) footerEl.classList.add('hidden');
         return;
     }
-    if (footerEl) footerEl.classList.remove('hidden');
-    listEl.innerHTML = recentNotifs.map(n => `
-        <div onclick="openNotifRoom('${safeAttrId(n.id)}')" class="p-3 hover:bg-brand-50/60 cursor-pointer flex items-start gap-2.5 ${n.read ? 'opacity-75' : 'bg-amber-50/40'}">
-            <span class="shrink-0 mt-0.5 px-1.5 py-0.5 rounded bg-brand-600 text-white text-[10px] font-extrabold">${escapeHtml(n.code)}</span>
-            <div class="min-w-0 flex-1">
-                <div class="font-bold text-slate-900 truncate">${escapeHtml(n.title)}</div>
-                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(n.district)} • <b class="text-brand-700">${formatPrice(n.price)}</b></div>
-            </div>
-            ${!n.read ? '<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0 mt-1.5"></span>' : ''}
-        </div>
-    `).join('');
-}
-function toggleNotifPanel() {
-    const p = document.getElementById('notifPanel');
-    if (!p) return;
-    p.classList.toggle('hidden');
-    updatePushPromptUI();
-    renderNotifPanel();
-}
-function openNotifRoom(id) {
-    recentNotifs = recentNotifs.map(n => n.id === id ? { ...n, read: true } : n);
-    saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
-    renderNotifPanel();
-    document.getElementById('notifPanel')?.classList.add('hidden');
-    openDetailModal(id);
-}
-function markAllNotifsRead() {
-    recentNotifs = recentNotifs.map(n => ({ ...n, read: true }));
-    saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
-    renderNotifPanel();
-}
-function clearNotifHistory() {
-    recentNotifs = [];
-    saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
-    renderNotifPanel();
+    if (Notification.permission !== 'default' || autoPushAttempted) return;
+    try { if (sessionStorage.getItem('tr_push_asked')) return; } catch {}
+    autoPushAttempted = true;
+    const askOnce = async () => {
+        try { sessionStorage.setItem('tr_push_asked', '1'); } catch {}
+        try {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') await registerServiceWorkerAndSyncPush();
+        } catch {}
+    };
+    let immediateResult = '';
+    try {
+        const perm = await Notification.requestPermission();
+        immediateResult = perm;
+        if (perm === 'granted') {
+            try { sessionStorage.setItem('tr_push_asked', '1'); } catch {}
+            await registerServiceWorkerAndSyncPush();
+            return;
+        }
+    } catch {}
+    if (immediateResult === '' || immediateResult === 'default') {
+        document.addEventListener('pointerdown', askOnce, { once: true, passive: true });
+        document.addEventListener('keydown', askOnce, { once: true, passive: true });
+    } else {
+        try { sessionStorage.setItem('tr_push_asked', '1'); } catch {}
+    }
 }
 function viewLatestNewRooms() {
     dismissNewRoomAlert();
@@ -1014,7 +924,6 @@ function detectNewRooms(newRoomsList) {
         const existingIds = new Set(addedItems.map(a => a.id));
         recentNotifs = [...addedItems, ...recentNotifs.filter(n => !existingIds.has(n.id))].slice(0, 12);
         saveToStorage(STORAGE_KEYS.recentNotifs, recentNotifs);
-        renderNotifPanel();
 
         const banner = document.getElementById('newRoomAlertBanner');
         const alertText = document.getElementById('newRoomAlertText');
@@ -1210,15 +1119,6 @@ async function initApp() {
     savedIds = loadFromStorage(STORAGE_KEYS.saved, []);
     compareIds = loadFromStorage(STORAGE_KEYS.compare, []);
     recentNotifs = loadFromStorage(STORAGE_KEYS.recentNotifs, []);
-    renderNotifPanel();
-    updatePushPromptUI();
-    document.addEventListener('click', (ev) => {
-        const panel = document.getElementById('notifPanel');
-        const btn = document.getElementById('notifNavBtn');
-        if (panel && !panel.classList.contains('hidden') && !panel.contains(ev.target) && btn && !btn.contains(ev.target)) {
-            panel.classList.add('hidden');
-        }
-    });
     document.addEventListener('keydown', (ev) => {
         if (ev.key !== 'Escape') return;
         if (!document.getElementById('lightboxModal').classList.contains('hidden')) closeLightbox();
@@ -1236,6 +1136,7 @@ async function initApp() {
             }
         } catch {}
         registerServiceWorkerAndSyncPush();
+        tryAutoSubscribePush();
         if (!captchaConfig.enabled) {
             const cached = loadFromStorage(STORAGE_KEYS.publicCache, null);
             if (cached && Array.isArray(cached.rooms) && cached.rooms.length) {
