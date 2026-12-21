@@ -890,6 +890,13 @@ export default {
             ));
         }
 
+        if (url.pathname === '/llms.txt') {
+            return withSecurityHeaders(new Response(
+                '# TrọThật Hà Nội\n\n> Hệ thống kho phòng trọ, Studio, chung cư mini ảnh thật, giá minh bạch và bản đồ 12 quận Hà Nội.\n\n## Trang chính\n- [Trang chủ tìm phòng](/): Tìm kiếm, lọc theo quận, giá, tiện ích, xem bản đồ vị trí và so sánh phòng.\n',
+                { status: 200, headers: { 'Content-Type': 'text/plain;charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
+            ));
+        }
+
         if (url.pathname === '/sw.js') {
             try {
                 const assetSw = await env.ASSETS.fetch(request);
@@ -914,10 +921,12 @@ export default {
         if (url.pathname === '/api/config') {
             if (request.method !== 'GET') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
             const turnstile = getTurnstileConfig(env);
+            const captchaVerified = turnstile.enabled ? await verifyGateCookie(request, env) : true;
             const vapid = await getOrCreateVapidKeys(env);
             return jsonResp({
                 ok: true,
                 captchaEnabled: turnstile.enabled,
+                captchaVerified,
                 turnstileSiteKey: turnstile.enabled ? turnstile.siteKey : '',
                 pushEnabled: Boolean(vapid && vapid.publicKey),
                 vapidPublicKey: vapid && vapid.publicKey ? vapid.publicKey : ''

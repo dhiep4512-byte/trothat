@@ -23,11 +23,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+    </noscript>
     <script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script>
         window.BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -114,39 +116,39 @@
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-11 sm:h-12 flex items-center justify-between gap-2">
             <button onclick="resetAllFilters()" class="flex items-center gap-2 text-left group">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
-                    <i class="fa-solid fa-house-chimney text-sm"></i>
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-700 to-brand-900 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                    <i class="fa-solid fa-house-chimney text-sm" aria-hidden="true"></i>
                 </div>
                 <div>
-                    <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight">Trọ<span class="text-brand-600">Thật</span></div>
-                    <div class="text-[10px] text-slate-500 hidden sm:block leading-none">Phòng thật • Giá thật • Bản đồ 12 quận</div>
+                    <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight">Trọ<span class="text-brand-700">Thật</span></div>
+                    <div class="text-[10px] text-slate-600 hidden sm:block leading-none">Phòng thật • Giá thật • Bản đồ 12 quận</div>
                 </div>
             </button>
             <div class="flex items-center gap-2">
-                <button id="compareNavBtn" onclick="openCompareModal()" class="relative inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition">
-                    <i class="fa-solid fa-scale-balanced text-brand-600"></i>
+                <button id="compareNavBtn" onclick="openCompareModal()" class="relative inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold shadow-sm transition">
+                    <i class="fa-solid fa-scale-balanced text-brand-700" aria-hidden="true"></i>
                     <span class="hidden xs:inline sm:inline">So sánh</span>
-                    <span id="compareCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white">0</span>
+                    <span id="compareCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-700 text-white">0</span>
                 </button>
-                <button id="savedNavBtn" onclick="toggleSavedView()" class="relative inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-brand-700 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
-                    <i class="fa-regular fa-heart text-white"></i>
+                <button id="savedNavBtn" onclick="toggleSavedView()" class="relative inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-brand-900 bg-brand-700 hover:bg-brand-900 text-white text-xs font-semibold shadow-sm transition">
+                    <i class="fa-regular fa-heart text-white" aria-hidden="true"></i>
                     <span>Đã lưu</span>
-                    <span id="savedCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
+                    <span id="savedCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-600 text-white">0</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <section class="bg-brand-600 border-b border-brand-700/40">
+    <section class="bg-brand-700 border-b border-brand-900/40">
         <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2.5 sm:py-3.5 space-y-2 sm:space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-1.5 sm:gap-2.5">
                 <div class="md:col-span-5 relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input id="searchInput" type="text" oninput="debouncedApplyFilters()" placeholder="Tìm tên đường, ngõ, trường ĐH, mã phòng (VD: TX325)..." class="w-full pl-10 pr-9 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-900 placeholder-slate-400 focus:border-brand-900 focus:ring-2 focus:ring-white/50 outline-none text-sm font-medium shadow-sm">
-                    <button id="clearSearchBtn" onclick="clearSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true"></i>
+                    <input id="searchInput" type="text" aria-label="Tìm kiếm phòng theo đường, ngõ, trường đại học hoặc mã phòng" oninput="debouncedApplyFilters()" placeholder="Tìm tên đường, ngõ, trường ĐH, mã phòng (VD: TX325)..." class="w-full pl-10 pr-9 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-900 placeholder-slate-500 focus:border-brand-900 focus:ring-2 focus:ring-white/50 outline-none text-sm font-medium shadow-sm">
+                    <button id="clearSearchBtn" aria-label="Xóa từ khóa tìm kiếm" onclick="clearSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i></button>
                 </div>
                 <div class="md:col-span-3">
-                    <select id="districtFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
+                    <select id="districtFilter" aria-label="Lọc theo quận Hà Nội" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
                         <option value="">Tất cả 12 Quận Hà Nội</option>
                         <option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option>
                         <option value="Cầu Giấy">Cầu Giấy</option><option value="Thanh Xuân">Thanh Xuân</option>
@@ -157,37 +159,37 @@
                     </select>
                 </div>
                 <div class="grid grid-cols-2 md:col-span-4 gap-1.5 sm:gap-2">
-                    <select id="priceFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
+                    <select id="priceFilter" aria-label="Lọc theo mức giá" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
                         <option value="">Mọi mức giá</option><option value="0-3.5">Dưới 3.5 triệu</option>
                         <option value="3.5-5">3.5 - 5 triệu</option><option value="5-7">5 - 7 triệu</option><option value="7-99">Trên 7 triệu</option>
                     </select>
-                    <select id="typeFilter" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
+                    <select id="typeFilter" aria-label="Lọc theo loại phòng" onchange="clientPage=1; applyFilters()" class="brand-select w-full px-3 py-2 sm:py-2.5 rounded-xl border border-white/90 bg-white text-slate-800 focus:border-brand-900 outline-none text-sm font-semibold cursor-pointer shadow-sm">
                         <option value="">Loại phòng</option><option value="Studio">Studio</option><option value="1N1K">1 Ngủ 1 Khách</option>
                         <option value="2N1K">2 Ngủ 1 Khách</option><option value="Chung cư mini">Chung cư mini</option><option value="KTX/Sleepbox">KTX / Sleepbox</option>
                     </select>
                 </div>
             </div>
             <div class="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-                <span class="col-span-3 sm:col-span-1 text-[11px] sm:text-sm font-bold text-white/95 sm:mr-0.5">Tìm nhanh:</span>
-                <button id="chipNearMe" onclick="toggleNearMe()" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-location-crosshairs text-brand-600"></i><span>Gần bạn</span></button>
-                <button id="chip_elevator" onclick="toggleQuickChip('elevator')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-elevator text-slate-600"></i> Thang máy</button>
-                <button id="chip_balcony" onclick="toggleQuickChip('balcony')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-sun text-amber-500"></i> Ban công</button>
-                <button id="chip_noOwner" onclick="toggleQuickChip('noOwner')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-key text-emerald-600"></i> Không chung chủ</button>
-                <button id="chip_pet" onclick="toggleQuickChip('pet')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-paw text-orange-500"></i> Nuôi pet</button>
-                <button id="chip_ev" onclick="toggleQuickChip('ev')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-bolt text-sky-500"></i> Nhận xe điện</button>
+                <span class="col-span-3 sm:col-span-1 text-[11px] sm:text-sm font-bold text-white sm:mr-0.5">Tìm nhanh:</span>
+                <button id="chipNearMe" onclick="toggleNearMe()" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-location-crosshairs text-brand-700" aria-hidden="true"></i><span>Gần bạn</span></button>
+                <button id="chip_elevator" onclick="toggleQuickChip('elevator')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-elevator text-slate-700" aria-hidden="true"></i> Thang máy</button>
+                <button id="chip_balcony" onclick="toggleQuickChip('balcony')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-sun text-amber-600" aria-hidden="true"></i> Ban công</button>
+                <button id="chip_noOwner" onclick="toggleQuickChip('noOwner')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-key text-emerald-700" aria-hidden="true"></i> Không chung chủ</button>
+                <button id="chip_pet" onclick="toggleQuickChip('pet')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-paw text-orange-700" aria-hidden="true"></i> Nuôi pet</button>
+                <button id="chip_ev" onclick="toggleQuickChip('ev')" class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/90 bg-white hover:bg-brand-50 text-slate-800 text-[10.5px] sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-bolt text-sky-700" aria-hidden="true"></i> Nhận xe điện</button>
             </div>
         </div>
         <div class="bg-white border-t border-slate-200">
             <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 flex flex-wrap items-center justify-start gap-1.5 sm:gap-2.5">
-                <select id="sortFilter" onchange="applyFilters()" class="px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-full border border-slate-200 bg-white text-xs sm:text-base font-semibold text-slate-700 outline-none focus:border-brand-600 cursor-pointer max-w-[130px] sm:max-w-none">
+                <select id="sortFilter" aria-label="Sắp xếp danh sách phòng" onchange="applyFilters()" class="px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-full border border-slate-300 bg-white text-xs sm:text-base font-semibold text-slate-800 outline-none focus:border-brand-700 cursor-pointer max-w-[130px] sm:max-w-none">
                     <option value="newest">Mới nhất</option><option value="price_asc">Giá thấp đến cao</option><option value="price_desc">Giá cao đến thấp</option><option value="nearest">Gần bạn nhất</option>
                 </select>
                 <div class="flex-1 sm:flex-initial flex sm:inline-flex p-0.5 sm:p-1 rounded-full bg-slate-100 border border-slate-200">
-                    <button id="btnViewList" onclick="setViewMode('list')" class="flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold bg-white text-brand-700 shadow-sm transition"><i class="fa-solid fa-grip"></i> Danh sách</button>
-                    <button id="btnViewMap" onclick="setViewMode('map')" class="flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold text-slate-600 hover:text-slate-900 transition"><i class="fa-solid fa-map-location-dot"></i> Bản đồ</button>
+                    <button id="btnViewList" onclick="setViewMode('list')" class="flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold bg-white text-brand-700 shadow-sm transition"><i class="fa-solid fa-grip" aria-hidden="true"></i> Danh sách</button>
+                    <button id="btnViewMap" onclick="setViewMode('map')" class="flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold text-slate-700 hover:text-slate-900 transition"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Bản đồ</button>
                 </div>
                 <div class="w-full sm:w-auto flex items-center justify-between gap-2 sm:ml-1">
-                    <div id="resultCountText" class="text-xs sm:text-sm text-slate-500 font-medium">Đang tải danh sách phòng...</div>
+                    <div id="resultCountText" class="text-xs sm:text-sm text-slate-600 font-medium">Đang tải danh sách phòng...</div>
                     <button id="resetChipsBtn" onclick="resetAllFilters()" class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] sm:text-xs font-bold text-rose-600 hover:bg-rose-100 transition"><i class="fa-solid fa-rotate-left"></i>Xóa lọc</button>
                 </div>
             </div>
@@ -198,12 +200,12 @@
     <div id="newRoomAlertBanner" class="hidden bg-amber-50 border-b border-amber-200">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 text-amber-900 text-xs sm:text-sm font-bold">
-                <span class="px-2 py-0.5 rounded-full bg-accent-500 text-white text-[10px] font-extrabold">MỚI</span>
+                <span class="px-2 py-0.5 rounded-full bg-[#c2410c] text-white text-[10px] font-extrabold">MỚI</span>
                 <span id="newRoomAlertText">Có phòng mới vừa được đăng!</span>
             </div>
             <div class="flex items-center gap-2 ml-auto">
-                <button onclick="viewLatestNewRooms()" class="px-3 py-1 rounded-full bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold shadow-sm transition">Xem phòng mới</button>
-                <button onclick="dismissNewRoomAlert()" class="w-7 h-7 rounded-full hover:bg-amber-200/60 text-amber-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="viewLatestNewRooms()" class="px-3 py-1 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold shadow-sm transition">Xem phòng mới</button>
+                <button aria-label="Đóng thông báo phòng mới" onclick="dismissNewRoomAlert()" class="w-7 h-7 rounded-full hover:bg-amber-200/60 text-amber-900 flex items-center justify-center"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
         </div>
     </div>
@@ -223,12 +225,12 @@
         <div id="listViewContainer">
             <div id="roomsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
             <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200">
-                <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3"><i class="fa-solid fa-house-circle-xmark"></i></div>
+                <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-2xl mb-3"><i class="fa-solid fa-house-circle-xmark" aria-hidden="true"></i></div>
                 <h3 class="font-bold text-slate-800 text-lg">Không tìm thấy phòng phù hợp</h3>
-                <p class="text-sm text-slate-500 mt-1 mb-4">Bạn thử bỏ bớt bộ lọc hoặc nhờ chúng mình tìm phòng theo yêu cầu nhé.</p>
+                <p class="text-sm text-slate-600 mt-1 mb-4">Bạn thử bỏ bớt bộ lọc hoặc nhờ chúng mình tìm phòng theo yêu cầu nhé.</p>
                 <div class="flex justify-center gap-2">
                     <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold hover:bg-slate-50">Xóa bộ lọc</button>
-                    <button onclick="openNeedRoomModal()" class="px-4 py-2 rounded-xl bg-accent-500 text-white text-sm font-bold hover:bg-accent-600">Nhờ tìm phòng</button>
+                    <button onclick="openNeedRoomModal()" class="px-4 py-2 rounded-xl bg-[#c2410c] text-white text-sm font-bold hover:bg-[#9a3412]">Nhờ tìm phòng</button>
                 </div>
             </div>
             <div id="clientPagination" class="mt-7 flex flex-wrap items-center justify-center gap-1.5"></div>
@@ -241,7 +243,7 @@
         </div>
     </main>
 
-    <footer class="bg-slate-900 text-slate-400 text-xs py-6 mt-8">
+    <footer class="bg-slate-900 text-slate-300 text-xs py-6 mt-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div><span class="font-bold text-white text-sm">TrọThật Hà Nội</span> • Phòng thật, giá thật, cập nhật hàng ngày.</div>
             <div class="flex items-center gap-4">
@@ -259,10 +261,10 @@
                     <h2 id="detailTitle" class="font-bold text-slate-900 text-sm sm:text-base truncate">Tiêu đề phòng</h2>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="detailCompareBtn" onclick="toggleCompareCurrentDetail()" title="Thêm vào so sánh" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-slate-200 hover:bg-brand-50 text-xs font-semibold text-slate-700"><i class="fa-solid fa-scale-balanced text-brand-600"></i><span class="hidden sm:inline">So sánh</span></button>
-                    <button onclick="copyCurrentRoomLink()" title="Sao chép link phòng" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"><i class="fa-solid fa-link"></i><span class="hidden sm:inline">Copy link</span></button>
-                    <button id="detailSaveBtn" onclick="toggleSaveCurrentDetail()" class="w-9 h-9 rounded-full border border-slate-200 hover:bg-rose-50 flex items-center justify-center text-slate-600"><i class="fa-regular fa-heart"></i></button>
-                    <button onclick="closeDetailModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    <button id="detailCompareBtn" onclick="toggleCompareCurrentDetail()" title="Thêm vào so sánh" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-slate-200 hover:bg-brand-50 text-xs font-semibold text-slate-700"><i class="fa-solid fa-scale-balanced text-brand-700" aria-hidden="true"></i><span class="hidden sm:inline">So sánh</span></button>
+                    <button onclick="copyCurrentRoomLink()" title="Sao chép link phòng" aria-label="Sao chép link phòng" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"><i class="fa-solid fa-link" aria-hidden="true"></i><span class="hidden sm:inline">Copy link</span></button>
+                    <button id="detailSaveBtn" aria-label="Lưu phòng" onclick="toggleSaveCurrentDetail()" class="w-9 h-9 rounded-full border border-slate-200 hover:bg-rose-50 flex items-center justify-center text-slate-700"><i class="fa-regular fa-heart" aria-hidden="true"></i></button>
+                    <button aria-label="Đóng chi tiết phòng" onclick="closeDetailModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
                 </div>
             </div>
             <div class="overflow-y-auto flex-1 p-4 sm:p-6 space-y-5">
@@ -277,8 +279,8 @@
                     <div id="detailPhotoWrap" class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] select-none">
                         <img id="detailMainImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImgError(this)" onclick="openLightbox(currentDetailImgIdx)" class="w-full h-full object-cover cursor-zoom-in transition">
                         <div id="detailWatermarkLayer"></div>
-                        <button onclick="stepDetailImage(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-left"></i></button>
-                        <button onclick="stepDetailImage(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-right"></i></button>
+                        <button aria-label="Ảnh trước" onclick="stepDetailImage(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                        <button aria-label="Ảnh sau" onclick="stepDetailImage(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <div id="detailImgCounter" class="absolute bottom-2.5 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-bold z-10">1 / 1</div>
                     </div>
                     <div id="detailVideoWrap" class="hidden bg-black rounded-2xl overflow-hidden aspect-video"></div>
@@ -311,28 +313,28 @@
     </div>
 
     <div id="lightboxModal" onclick="if(event.target===this) closeLightbox()" class="hidden fixed inset-0 z-[1400] bg-black/95 flex items-center justify-center p-3">
-        <button onclick="closeLightbox()" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl z-20"><i class="fa-solid fa-xmark"></i></button>
-        <button onclick="stepLightbox(-1)" class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg z-20"><i class="fa-solid fa-chevron-left"></i></button>
+        <button aria-label="Đóng ảnh phóng to" onclick="closeLightbox()" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl z-20"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <button aria-label="Ảnh trước" onclick="stepLightbox(-1)" class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg z-20"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         <div id="lightboxSwipeArea" class="relative max-w-5xl max-h-[86vh] flex items-center justify-center">
-            <img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImgError(this)" class="max-w-full max-h-[85vh] object-contain rounded-lg select-none">
+            <img id="lightboxImg" alt="Ảnh phòng phóng to" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImgError(this)" class="max-w-full max-h-[85vh] object-contain rounded-lg select-none">
             <div id="lightboxCounter" class="absolute -bottom-9 left-1/2 -translate-x-1/2 text-white/90 text-sm font-bold">1 / 1</div>
         </div>
-        <button onclick="stepLightbox(1)" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg z-20"><i class="fa-solid fa-chevron-right"></i></button>
+        <button aria-label="Ảnh sau" onclick="stepLightbox(1)" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg z-20"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </div>
 
     <div id="compareModal" onclick="if(event.target===this) closeCompareModal()" class="hidden fixed inset-0 z-[1110] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full sm:max-w-5xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
             <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white">
                 <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><i class="fa-solid fa-scale-balanced"></i></div>
+                    <div class="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></div>
                     <div>
                         <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">So sánh phòng chi tiết</h3>
-                        <p class="text-[11px] text-slate-500">So sánh tối đa 4 phòng cạnh nhau về giá, diện tích, phí dịch vụ và tiện ích</p>
+                        <p class="text-[11px] text-slate-600">So sánh tối đa 4 phòng cạnh nhau về giá, diện tích, phí dịch vụ và tiện ích</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="clearCompareRooms()" class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">Xóa tất cả</button>
-                    <button onclick="closeCompareModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    <button onclick="clearCompareRooms()" class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Xóa tất cả</button>
+                    <button aria-label="Đóng bảng so sánh" onclick="closeCompareModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
                 </div>
             </div>
             <div id="compareModalBody" class="overflow-auto flex-1 p-4 sm:p-6"></div>
@@ -348,44 +350,44 @@
 
     <div id="needRoomModal" onclick="if(event.target===this) closeNeedRoomModal()" class="hidden fixed inset-0 z-[1150] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center justify-between">
+            <div class="px-5 py-4 bg-gradient-to-r from-brand-700 to-brand-900 text-white flex items-center justify-between">
                 <div><h3 class="font-extrabold text-base">Nhờ tìm phòng miễn phí</h3><p class="text-xs text-brand-100">Gửi nhu cầu — mình lọc căn đẹp gửi qua Zalo sau 5 phút</p></div>
-                <button onclick="closeNeedRoomModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="Đóng biểu mẫu nhờ tìm phòng" onclick="closeNeedRoomModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <form onsubmit="submitNeedRoomForm(event)" class="p-5 space-y-3.5 text-sm">
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Tên của bạn *</label><input id="leadName" required maxlength="80" type="text" placeholder="VD: Minh Anh" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-600 outline-none"></div>
-                    <div><label class="block text-xs font-bold text-slate-700 mb-1">SĐT / Zalo *</label><input id="leadPhone" required type="tel" placeholder="09xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-600 outline-none"></div>
+                    <div><label for="leadName" class="block text-xs font-bold text-slate-700 mb-1">Tên của bạn *</label><input id="leadName" required maxlength="80" type="text" placeholder="VD: Minh Anh" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 outline-none"></div>
+                    <div><label for="leadPhone" class="block text-xs font-bold text-slate-700 mb-1">SĐT / Zalo *</label><input id="leadPhone" required type="tel" placeholder="09xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 outline-none"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Quận muốn ở</label><select id="leadDistrict" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Cầu Giấy">Cầu Giấy</option><option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option><option value="Thanh Xuân">Thanh Xuân</option><option value="Đống Đa">Đống Đa</option><option value="Ba Đình">Ba Đình</option><option value="Hai Bà Trưng">Hai Bà Trưng</option><option value="Hoàng Mai">Hoàng Mai</option><option value="Hà Đông">Hà Đông</option><option value="Tây Hồ">Tây Hồ</option><option value="Long Biên">Long Biên</option><option value="Hoàn Kiếm">Hoàn Kiếm</option></select></div>
-                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Ngân sách</label><select id="leadBudget" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Dưới 3.5 triệu">Dưới 3.5 triệu</option><option value="3.5 - 5 triệu" selected>3.5 - 5 triệu</option><option value="5 - 7 triệu">5 - 7 triệu</option><option value="Trên 7 triệu">Trên 7 triệu</option></select></div>
+                    <div><label for="leadDistrict" class="block text-xs font-bold text-slate-700 mb-1">Quận muốn ở</label><select id="leadDistrict" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Cầu Giấy">Cầu Giấy</option><option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option><option value="Thanh Xuân">Thanh Xuân</option><option value="Đống Đa">Đống Đa</option><option value="Ba Đình">Ba Đình</option><option value="Hai Bà Trưng">Hai Bà Trưng</option><option value="Hoàng Mai">Hoàng Mai</option><option value="Hà Đông">Hà Đông</option><option value="Tây Hồ">Tây Hồ</option><option value="Long Biên">Long Biên</option><option value="Hoàn Kiếm">Hoàn Kiếm</option></select></div>
+                    <div><label for="leadBudget" class="block text-xs font-bold text-slate-700 mb-1">Ngân sách</label><select id="leadBudget" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Dưới 3.5 triệu">Dưới 3.5 triệu</option><option value="3.5 - 5 triệu" selected>3.5 - 5 triệu</option><option value="5 - 7 triệu">5 - 7 triệu</option><option value="Trên 7 triệu">Trên 7 triệu</option></select></div>
                 </div>
                 <div class="hp-field" aria-hidden="true"><label for="leadWebsite">Website</label><input id="leadWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-                <div><label class="block text-xs font-bold text-slate-700 mb-1">Yêu cầu thêm</label><textarea id="leadNote" maxlength="350" rows="2" placeholder="VD: Cần ban công thoáng, có 1 xe máy điện..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-600 outline-none"></textarea></div>
+                <div><label for="leadNote" class="block text-xs font-bold text-slate-700 mb-1">Yêu cầu thêm</label><textarea id="leadNote" maxlength="350" rows="2" placeholder="VD: Cần ban công thoáng, có 1 xe máy điện..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 outline-none"></textarea></div>
                 <div id="leadTurnstileWrap" class="hidden flex flex-col items-center gap-1 pt-1">
                     <div id="leadTurnstileBox"></div>
-                    <p id="leadCaptchaHint" class="text-[11px] text-slate-500">Xác minh an toàn chống spam trước khi gửi</p>
+                    <p id="leadCaptchaHint" class="text-[11px] text-slate-600">Xác minh an toàn chống spam trước khi gửi</p>
                 </div>
-                <button id="leadSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-bold shadow-md transition">Gửi yêu cầu tìm phòng</button>
+                <button id="leadSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold shadow-md transition">Gửi yêu cầu tìm phòng</button>
             </form>
         </div>
     </div>
 
-    <div id="captchaGateModal" class="hidden fixed inset-0 z-[1300] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="captchaGateModal" role="dialog" aria-modal="true" aria-labelledby="captchaGateTitle" class="hidden fixed inset-0 z-[1300] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200">
-            <div class="px-5 py-4 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-halved text-lg"></i></div>
+            <div class="px-5 py-4 bg-gradient-to-r from-brand-700 to-brand-900 text-white flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-halved text-lg" aria-hidden="true"></i></div>
                 <div>
-                    <h3 class="font-extrabold text-base">Xác minh bảo mật TrọThật</h3>
+                    <h3 id="captchaGateTitle" class="font-extrabold text-base">Xác minh bảo mật TrọThật</h3>
                     <p class="text-xs text-brand-100">Xác nhận bạn là người thật để xem danh sách phòng trống</p>
                 </div>
             </div>
             <div class="p-6 flex flex-col items-center text-center gap-4">
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Hệ thống đang bật lớp chống bot quét dữ liệu tự động. Vui lòng hoàn tất xác minh bên dưới (chỉ mất 1–2 giây).</p>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">Hệ thống đang bật lớp chống bot quét dữ liệu tự động. Vui lòng hoàn tất xác minh bên dưới (chỉ mất 1–2 giây).</p>
                 <div id="gateTurnstileBox" class="min-h-[66px] flex items-center justify-center"></div>
-                <div id="gateStatusMsg" class="text-xs font-semibold text-slate-500">Đang tải khung xác minh...</div>
-                <button id="gateRetryBtn" type="button" onclick="retryCaptchaGate()" class="hidden px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow transition">Tải lại mã xác minh</button>
+                <div id="gateStatusMsg" class="text-xs font-semibold text-slate-600">Đang tải khung xác minh...</div>
+                <button id="gateRetryBtn" type="button" onclick="retryCaptchaGate()" class="hidden px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-900 text-white text-xs font-bold shadow transition">Tải lại mã xác minh</button>
             </div>
         </div>
     </div>
@@ -680,7 +682,7 @@ function updateCompareUI() {
     if (bar && chipsWrap && openBtn) {
         bar.classList.toggle('hidden', !compareIds.length);
         const selectedRooms = compareIds.map(id => rooms.find(r => r.id === id)).filter(Boolean);
-        chipsWrap.innerHTML = selectedRooms.map(r => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-800 text-[11px] font-bold">${escapeHtml(r.code)}<button onclick="toggleCompareRoom('${safeAttrId(r.id)}')" class="text-slate-400 hover:text-rose-600 ml-0.5">&times;</button></span>`).join('');
+        chipsWrap.innerHTML = selectedRooms.map(r => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-800 text-[11px] font-bold">${escapeHtml(r.code)}<button aria-label="Bỏ so sánh ${escapeHtml(r.code)}" onclick="toggleCompareRoom('${safeAttrId(r.id)}')" class="text-slate-500 hover:text-rose-700 ml-0.5">&times;</button></span>`).join('');
         openBtn.textContent = compareIds.length >= 2 ? `So sánh (${compareIds.length})` : `Chọn thêm ${2 - compareIds.length} phòng`;
     }
     updateDetailCompareBtn();
@@ -757,7 +759,7 @@ function renderCompareModalBody() {
             <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-slate-200 mb-2 cursor-pointer" onclick="openDetailModal('${sid}')">
                 <img src="${escapeHtml(img)}" onerror="handleImgError(this)" class="w-full h-full object-cover">
                 <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-extrabold">${escapeHtml(r.code)}</span>
-                <button onclick="event.stopPropagation();toggleCompareRoom('${sid}')" title="Bỏ so sánh" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 hover:bg-rose-500 hover:text-white text-slate-700 text-xs flex items-center justify-center shadow">&times;</button>
+                <button aria-label="Bỏ so sánh ${escapeHtml(r.code)}" onclick="event.stopPropagation();toggleCompareRoom('${sid}')" title="Bỏ so sánh" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/95 hover:bg-rose-600 hover:text-white text-slate-700 text-xs flex items-center justify-center shadow">&times;</button>
             </div>
             <div onclick="openDetailModal('${sid}')" class="font-bold text-slate-900 text-xs line-clamp-2 cursor-pointer hover:text-brand-700">${escapeHtml(r.title)}</div>
         </th>`;
@@ -876,22 +878,8 @@ async function tryAutoSubscribePush() {
             if (perm === 'granted') await registerServiceWorkerAndSyncPush();
         } catch {}
     };
-    let immediateResult = '';
-    try {
-        const perm = await Notification.requestPermission();
-        immediateResult = perm;
-        if (perm === 'granted') {
-            try { sessionStorage.setItem('tr_push_asked', '1'); } catch {}
-            await registerServiceWorkerAndSyncPush();
-            return;
-        }
-    } catch {}
-    if (immediateResult === '' || immediateResult === 'default') {
-        document.addEventListener('pointerdown', askOnce, { once: true, passive: true });
-        document.addEventListener('keydown', askOnce, { once: true, passive: true });
-    } else {
-        try { sessionStorage.setItem('tr_push_asked', '1'); } catch {}
-    }
+    document.addEventListener('pointerdown', askOnce, { once: true, passive: true });
+    document.addEventListener('keydown', askOnce, { once: true, passive: true });
 }
 function viewLatestNewRooms() {
     dismissNewRoomAlert();
@@ -970,7 +958,7 @@ function startRoomPolling() {
         if (ev.key === STORAGE_KEYS.rooms && !isHttpHosted) poll();
     });
 }
-function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const sb = document.getElementById('savedCountBadge'); sb.textContent = savedIds.length; sb.classList.toggle('hidden', !savedIds.length); const snb = document.getElementById('savedNavBtn'); snb.classList.toggle('bg-rose-600', onlySavedMode); snb.classList.toggle('border-rose-700', onlySavedMode); snb.classList.toggle('bg-brand-600', !onlySavedMode); snb.classList.toggle('border-brand-700', !onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${savedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); updateCompareUI(); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); clearCardImageSlideshow(); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const pool = (Array.isArray(r.images) ? r.images.slice(0, 3) : []).map(u => optimizeImageUrl(u, 'card')).filter(Boolean); if (!pool.length) pool.push(window.FALLBACK_ROOM_IMG); const img = pool[0] || window.FALLBACK_ROOM_IMG, sid = safeAttrId(r.id), sv = savedIds.includes(r.id), cmp = compareIds.includes(r.id), views = getDisplayedRoomViews(r); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border ${cmp ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200'} hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" data-card-imgs="${escapeHtml(JSON.stringify(pool))}" data-card-idx="0" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" draggable="false" oncontextmenu="return false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, String(img).startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-500' : 'fa-regular text-slate-600'} fa-heart text-sm"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div><span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[11px] font-semibold z-10 inline-flex items-center gap-1"><i class="fa-regular fa-eye text-[10px]"></i><span data-view-count="${sid}">${views.toLocaleString('vi-VN')}</span></span></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-500 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-600 mr-1"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 space-y-2"><div class="flex justify-between text-[11px] font-semibold"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div><button type="button" onclick="event.stopPropagation();toggleCompareRoom('${sid}')" class="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${cmp ? 'bg-brand-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700'}"><i class="fa-solid ${cmp ? 'fa-check' : 'fa-scale-balanced'}"></i><span>${cmp ? 'Đã chọn so sánh' : 'So sánh phòng này'}</span></button></div></div></article>`; }).join(''); startCardImageSlideshow(); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-600 text-white' : 'border bg-white'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
+function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const sb = document.getElementById('savedCountBadge'); sb.textContent = savedIds.length; sb.classList.toggle('hidden', !savedIds.length); const snb = document.getElementById('savedNavBtn'); snb.classList.toggle('bg-rose-600', onlySavedMode); snb.classList.toggle('border-rose-700', onlySavedMode); snb.classList.toggle('bg-brand-700', !onlySavedMode); snb.classList.toggle('border-brand-900', !onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${savedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); updateCompareUI(); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); clearCardImageSlideshow(); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const pool = (Array.isArray(r.images) ? r.images.slice(0, 3) : []).map(u => optimizeImageUrl(u, 'card')).filter(Boolean); if (!pool.length) pool.push(window.FALLBACK_ROOM_IMG); const img = pool[0] || window.FALLBACK_ROOM_IMG, sid = safeAttrId(r.id), sv = savedIds.includes(r.id), cmp = compareIds.includes(r.id), views = getDisplayedRoomViews(r); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border ${cmp ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200'} hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" alt="${escapeHtml(r.title)}" data-card-imgs="${escapeHtml(JSON.stringify(pool))}" data-card-idx="0" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" draggable="false" oncontextmenu="return false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, String(img).startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button aria-label="${sv ? 'Bỏ lưu phòng' : 'Lưu phòng'} ${escapeHtml(r.code)}" onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-600' : 'fa-regular text-slate-700'} fa-heart text-sm" aria-hidden="true"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div><span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-semibold z-10 inline-flex items-center gap-1"><i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span data-view-count="${sid}">${views.toLocaleString('vi-VN')}</span></span></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-600 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-700 mr-1" aria-hidden="true"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 space-y-2"><div class="flex justify-between text-[11px] font-semibold text-slate-700"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div><button type="button" onclick="event.stopPropagation();toggleCompareRoom('${sid}')" class="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${cmp ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 hover:bg-brand-50 text-slate-800 hover:text-brand-700'}"><i class="fa-solid ${cmp ? 'fa-check' : 'fa-scale-balanced'}" aria-hidden="true"></i><span>${cmp ? 'Đã chọn so sánh' : 'So sánh phòng này'}</span></button></div></div></article>`; }).join(''); startCardImageSlideshow(); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-700 text-white' : 'border bg-white text-slate-800'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
 let mapAutoExpandTimer = null;
 function scheduleMapAutoExpand(retries = 6) {
     clearTimeout(mapAutoExpandTimer);
@@ -1127,30 +1115,37 @@ async function initApp() {
         else if (!document.getElementById('needRoomModal').classList.contains('hidden')) closeNeedRoomModal();
     });
     if (isHttpHosted) {
+        let needGateImmediately = false;
         try {
             const cfgRes = await fetch('/api/config', { cache: 'no-store', credentials: 'same-origin' });
             if (cfgRes.ok) {
                 const cfg = await cfgRes.json();
                 captchaConfig = { enabled: Boolean(cfg.captchaEnabled && cfg.turnstileSiteKey), siteKey: String(cfg.turnstileSiteKey || '') };
                 pushConfig = { enabled: Boolean(cfg.pushEnabled && cfg.vapidPublicKey), vapidPublicKey: String(cfg.vapidPublicKey || '') };
+                if (captchaConfig.enabled && cfg.captchaVerified === false) {
+                    needGateImmediately = true;
+                }
             }
         } catch {}
-        registerServiceWorkerAndSyncPush();
         tryAutoSubscribePush();
-        if (!captchaConfig.enabled) {
-            const cached = loadFromStorage(STORAGE_KEYS.publicCache, null);
-            if (cached && Array.isArray(cached.rooms) && cached.rooms.length) {
-                rooms = cached.rooms.map(toPublicRoom);
-                if (cached.contact) contactConfig = { ...contactConfig, ...cached.contact };
-                if (cached.watermark) watermarkConfig = { ...watermarkConfig, ...cached.watermark };
+        if (needGateImmediately) {
+            await showCaptchaGate(captchaConfig.siteKey);
+        } else {
+            if (!captchaConfig.enabled) {
+                const cached = loadFromStorage(STORAGE_KEYS.publicCache, null);
+                if (cached && Array.isArray(cached.rooms) && cached.rooms.length) {
+                    rooms = cached.rooms.map(toPublicRoom);
+                    if (cached.contact) contactConfig = { ...contactConfig, ...cached.contact };
+                    if (cached.watermark) watermarkConfig = { ...watermarkConfig, ...cached.watermark };
+                    applyFilters();
+                }
+            }
+            const ok = await fetchPublicDataFromServer(false);
+            if (!ok && !captchaConfig.enabled && !rooms.length) {
+                rooms = PUBLIC_FALLBACK_ROOMS.map(toPublicRoom);
+                detectNewRooms(rooms);
                 applyFilters();
             }
-        }
-        const ok = await fetchPublicDataFromServer(false);
-        if (!ok && !captchaConfig.enabled && !rooms.length) {
-            rooms = PUBLIC_FALLBACK_ROOMS.map(toPublicRoom);
-            detectNewRooms(rooms);
-            applyFilters();
         }
     } else {
         const st = loadFromStorage(STORAGE_KEYS.rooms, null);
@@ -1172,11 +1167,11 @@ document.addEventListener('DOMContentLoaded', initApp);
 </script>
 <div id="compareFloatingBar" class="hidden fixed bottom-5 left-3 sm:left-6 z-40 max-w-[calc(100vw-165px)] sm:max-w-lg bg-white/95 backdrop-blur border border-brand-200 rounded-2xl shadow-xl p-2 sm:p-2.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
     <div class="flex items-center gap-1 flex-wrap" id="compareBarChips"></div>
-    <button id="compareBarOpenBtn" onclick="openCompareModal()" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">So sánh</button>
-    <button onclick="clearCompareRooms()" title="Xóa chọn" class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center text-xs"><i class="fa-solid fa-trash-can"></i></button>
+    <button id="compareBarOpenBtn" onclick="openCompareModal()" class="px-3 py-1.5 rounded-xl bg-brand-700 hover:bg-brand-900 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">So sánh</button>
+    <button aria-label="Xóa danh sách so sánh" onclick="clearCompareRooms()" title="Xóa chọn" class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 flex items-center justify-center text-xs"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
 </div>
-<button id="floatingNeedRoomBtn" onclick="openNeedRoomModal()" class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-accent-500 hover:bg-accent-600 text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-accent-500/35 border-2 border-white shake-2s transition">
-    <i class="fa-solid fa-wand-magic-sparkles"></i>
+<button id="floatingNeedRoomBtn" onclick="openNeedRoomModal()" class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-orange-900/30 border-2 border-white shake-2s transition">
+    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
     <span>Nhờ tìm phòng</span>
 </button>
 </body>
