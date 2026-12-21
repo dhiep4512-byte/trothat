@@ -787,7 +787,7 @@ async function handleNotifyNewRoom(request, env, url) {
 
     const first = roomList[0] || {};
     const count = roomList.length;
-    const priceTxt = first.price ? `${Number(first.price).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr/th` : '';
+    const priceTxt = first.price ? `${Number(first.price).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} tr/th` : '';
     const payload = count === 1
         ? {
             title: `🏠 Phòng mới ${String(first.code || '').slice(0, 20)}${priceTxt ? ` • ${priceTxt}` : ''}`,
