@@ -64,11 +64,21 @@ img.src = window.FALLBACK_ROOM_IMG;
         .custom-cluster-icon.large span { background: #ea580c; width: 40px; height: 40px; font-size: 14px; }
         @keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 104, 255, 0.38); } 50% { box-shadow: 0 0 0 8px rgba(0, 104, 255, 0); } }
         .zalo-pulse { animation: softPulse 2.4s infinite; }
-        .wm-overlay { pointer-events: none; position: absolute; inset: 0; overflow: hidden; display: flex; padding: 8px; z-index: 5; }
+        .wm-overlay { pointer-events: none; position: absolute; inset: 0; overflow: hidden; display: flex; padding: 8px; z-index: 5; gap: 6px; }
         .wm-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(15, 23, 42, 0.52); color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; backdrop-filter: blur(2px); white-space: nowrap; }
-        .wm-badge img { height: 16px; width: auto; object-fit: contain; border-radius: 2px; }
+        .wm-badge.wm-size-sm { font-size: 9px; padding: 2px 6px; }
+        .wm-badge.wm-size-lg { font-size: 13px; padding: 4px 10px; }
+        .wm-logo-only { display: inline-flex; align-items: center; justify-content: center; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)); }
+        .wm-logo-only img { height: 26px; width: auto; object-fit: contain; border-radius: 4px; }
+        .wm-logo-only.wm-size-sm img { height: 18px; }
+        .wm-logo-only.wm-size-lg img { height: 38px; }
         .wm-tiled { position: absolute; inset: -30%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 28px; transform: rotate(-24deg); pointer-events: none; }
         .wm-tiled span { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65); text-shadow: 0 1px 3px rgba(0,0,0,0.55); white-space: nowrap; }
+        .wm-tiled span.wm-size-sm { font-size: 9px; }
+        .wm-tiled span.wm-size-lg { font-size: 14px; }
+        .wm-tiled img { height: 24px; width: auto; object-fit: contain; opacity: 0.78; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
+        .wm-tiled img.wm-size-sm { height: 16px; }
+        .wm-tiled img.wm-size-lg { height: 34px; }
         .room-card { content-visibility: auto; contain-intrinsic-size: 360px; }
         .room-card img, #detailMainImg, #lightboxImg { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
         .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -393,7 +403,8 @@ let rooms = [], savedIds = [], compareIds = [], recentNotifs = [];
 let captchaConfig = { enabled: false, siteKey: '' }, pushConfig = { enabled: false, vapidPublicKey: '' };
 let swRegistration = null, roomPollTimer = null, viewTickTimer = null, latestNewRoomIds = [];
 let gateWidgetId = null, leadWidgetId = null, leadCaptchaToken = '';
-let watermarkConfig = { enabled: true, logoDataUrl: '', text: 'TrọThật.vn', position: 'bottom-right', opacity: 0.75 };
+function normalizeWatermarkConfig(raw) { const src = raw && typeof raw === 'object' ? raw : {}; const clampOp = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0.2, Math.min(1, n)) : fb; }; const validPos = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center', 'tiled']; const validSize = ['sm', 'md', 'lg']; const fallbackPos = validPos.includes(src.position) ? src.position : 'bottom-right'; const fallbackOp = clampOp(src.opacity, 0.75); return { enabled: src.enabled !== undefined ? Boolean(src.enabled) : true, logoEnabled: src.logoEnabled !== undefined ? Boolean(src.logoEnabled) : true, logoDataUrl: typeof src.logoDataUrl === 'string' ? src.logoDataUrl : '', logoPosition: validPos.includes(src.logoPosition) ? src.logoPosition : (src.logoDataUrl ? fallbackPos : 'top-left'), logoOpacity: src.logoOpacity !== undefined ? clampOp(src.logoOpacity, 0.85) : 0.85, logoSize: validSize.includes(src.logoSize) ? src.logoSize : 'md', textEnabled: src.textEnabled !== undefined ? Boolean(src.textEnabled) : true, text: src.text !== undefined ? String(src.text) : 'TrọThật.vn', textPosition: validPos.includes(src.textPosition) ? src.textPosition : fallbackPos, textOpacity: src.textOpacity !== undefined ? clampOp(src.textOpacity, fallbackOp) : fallbackOp, textSize: validSize.includes(src.textSize) ? src.textSize : 'md', position: fallbackPos, opacity: fallbackOp }; }
+let watermarkConfig = normalizeWatermarkConfig({});
 let contactConfig = { zaloPhone: PROD_CONFIG.zaloPhone, messengerUrl: PROD_CONFIG.messengerUrl };
 let quickChips = { elevator: false, balcony: false, noOwner: false, pet: false, ev: false };
 let onlySavedMode = false, nearMeActive = false, userCoords = null, viewMode = 'list', clientPage = 1;
@@ -413,7 +424,7 @@ function copyText(t) { return navigator.clipboard ? navigator.clipboard.writeTex
 function normalizeMessengerUrl(raw) { let s = String(raw || '').trim(); if (!s) return 'https://m.me/trothat'; if (/^https?:\/\//i.test(s)) { try { const u = new URL(s), h = u.hostname.toLowerCase(); if (h === 'm.me' || h === 'www.m.me') return 'https://m.me/' + encodeURIComponent(u.pathname.replace(/^\/+/, '').split('/')[0] || 'trothat'); if (h === 'facebook.com' || h === 'www.facebook.com' || h === 'm.facebook.com') { const id = u.searchParams.get('id'); if (u.pathname.includes('profile.php') && id) return 'https://m.me/' + id; const slug = u.pathname.replace(/^\/+/, '').split('/')[0]; if (slug) return 'https://m.me/' + encodeURIComponent(slug); } } catch {} return 'https://m.me/trothat'; } return 'https://m.me/' + encodeURIComponent(s.replace(/^@/, '')); }
 function getRoomShareUrl(code) { return `${window.location.href.split('?')[0]}?phong=${encodeURIComponent(code)}`; }
 function toPublicRoom(r) { return { id: String(r.id || ''), code: String(r.code || ''), title: String(r.title || ''), district: String(r.district || ''), publicAddress: String(r.publicAddress || r.public_address || ''), price: Number(r.price) || 0, area: Number(r.area) || 25, type: String(r.type || 'Studio'), availableCount: Number(r.availableCount ?? r.available_count) || 1, active: Boolean(r.active), lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150, images: Array.isArray(r.images) ? r.images : [], videoUrl: String(r.videoUrl || r.video_url || ''), fees: r.fees || {}, elevator: Boolean(r.elevator), balcony: Boolean(r.balcony), noOwner: Boolean(r.noOwner ?? r.no_owner), pet: Boolean(r.pet), ev: Boolean(r.ev), furniture: String(r.furniture || ''), desc: String(r.desc || r.description || ''), views: Math.max(0, Number(r.views) || 0), createdAt: typeof r.createdAt === 'number' ? r.createdAt : (Date.parse(r.created_at) || 0) }; }
-function renderWatermarkOverlayHtml(cfg, isDataUrl) { if (!cfg || !cfg.enabled || isDataUrl || (!cfg.logoDataUrl && !cfg.text)) return ''; const op = Math.max(0.2, Math.min(1, Number(cfg.opacity) || 0.75)); if (cfg.position === 'tiled') return `<div class="wm-overlay" style="opacity:${op}"><div class="wm-tiled">${Array(8).fill(`<span>${escapeHtml(cfg.text || 'TrọThật.vn')}</span>`).join('')}</div></div>`; const pos = { 'bottom-right': 'items-end justify-end', 'bottom-left': 'items-end justify-start', 'top-right': 'items-start justify-end', 'center': 'items-center justify-center' }[cfg.position] || 'items-end justify-end'; const sl = sanitizeUrl(cfg.logoDataUrl, true); return `<div class="wm-overlay ${pos}" style="opacity:${op}"><div class="wm-badge">${sl ? `<img src="${escapeHtml(sl)}">` : ''}${cfg.text ? `<span>${escapeHtml(cfg.text)}</span>` : ''}</div></div>`; }
+function renderWatermarkOverlayHtml(rawCfg, isDataUrl) { const cfg = normalizeWatermarkConfig(rawCfg); if (!cfg.enabled || isDataUrl) return ''; const sl = cfg.logoEnabled ? sanitizeUrl(cfg.logoDataUrl, true) : ''; const txt = cfg.textEnabled ? String(cfg.text || '').trim() : ''; if (!sl && !txt) return ''; const pos = { 'top-left': 'items-start justify-start', 'top-right': 'items-start justify-end', 'bottom-left': 'items-end justify-start', 'bottom-right': 'items-end justify-end', 'center': 'items-center justify-center' }; const lCls = `wm-size-${cfg.logoSize}`, tCls = `wm-size-${cfg.textSize}`; const buildLogo = (withOp) => `<div class="wm-logo-only ${lCls}"${withOp ? ` style="opacity:${cfg.logoOpacity}"` : ''}><img src="${escapeHtml(sl)}" alt="logo"></div>`; const buildText = (withOp) => `<div class="wm-badge ${tCls}"${withOp ? ` style="opacity:${cfg.textOpacity}"` : ''}><span>${escapeHtml(txt)}</span></div>`; if (sl && txt && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled') return `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['bottom-right']} flex-wrap">${buildLogo(true)}${buildText(true)}</div>`; let html = ''; if (sl) html += cfg.logoPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.logoOpacity}"><div class="wm-tiled">${Array(8).fill(`<img class="${lCls}" src="${escapeHtml(sl)}" alt="logo">`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['top-left']}" style="opacity:${cfg.logoOpacity}">${buildLogo(false)}</div>`; if (txt) html += cfg.textPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.textOpacity}"><div class="wm-tiled">${Array(8).fill(`<span class="${tCls}">${escapeHtml(txt)}</span>`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.textPosition] || pos['bottom-right']}" style="opacity:${cfg.textOpacity}">${buildText(false)}</div>`; return html; }
 function waitForTurnstile(timeoutMs = 12000) {
 if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve(window.turnstile);
 return new Promise((resolve, reject) => {
@@ -1164,7 +1175,7 @@ detectNewRooms(nextRooms);
 rooms = nextRooms;
 (d.settings || []).forEach(s => {
 if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value };
-if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value };
+if (s.key === 'watermark' && s.value) watermarkConfig = normalizeWatermarkConfig({ ...watermarkConfig, ...s.value });
 });
 saveToStorage(STORAGE_KEYS.publicCache, { rooms, contact: contactConfig, watermark: watermarkConfig, ts: Date.now() });
 applyFilters();
@@ -1219,7 +1230,7 @@ const cached = loadFromStorage(STORAGE_KEYS.publicCache, null);
 if (cached && Array.isArray(cached.rooms) && cached.rooms.length) {
 rooms = cached.rooms.map(toPublicRoom);
 if (cached.contact) contactConfig = { ...contactConfig, ...cached.contact };
-if (cached.watermark) watermarkConfig = { ...watermarkConfig, ...cached.watermark };
+if (cached.watermark) watermarkConfig = normalizeWatermarkConfig({ ...watermarkConfig, ...cached.watermark });
 applyFilters();
 }
 }
@@ -1233,7 +1244,7 @@ applyFilters();
 } else {
 const st = loadFromStorage(STORAGE_KEYS.rooms, null);
 rooms = Array.isArray(st) ? st.map(toPublicRoom) : PUBLIC_FALLBACK_ROOMS.map(toPublicRoom);
-watermarkConfig = { ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) };
+watermarkConfig = normalizeWatermarkConfig({ ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) });
 contactConfig = { ...contactConfig, ...loadFromStorage(STORAGE_KEYS.contact, {}) };
 detectNewRooms(rooms);
 applyFilters();

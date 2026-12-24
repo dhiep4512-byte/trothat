@@ -70,7 +70,7 @@
 
         .wm-overlay {
             pointer-events: none; position: absolute; inset: 0; overflow: hidden;
-            display: flex; padding: 8px; z-index: 5;
+            display: flex; padding: 8px; z-index: 5; gap: 6px;
         }
         .wm-badge {
             display: inline-flex; align-items: center; gap: 5px;
@@ -78,7 +78,15 @@
             padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
             backdrop-filter: blur(2px); white-space: nowrap;
         }
-        .wm-badge img { height: 16px; width: auto; object-fit: contain; border-radius: 2px; }
+        .wm-badge.wm-size-sm { font-size: 9px; padding: 2px 6px; }
+        .wm-badge.wm-size-lg { font-size: 13px; padding: 4px 10px; }
+        .wm-logo-only {
+            display: inline-flex; align-items: center; justify-content: center;
+            filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+        }
+        .wm-logo-only img { height: 26px; width: auto; object-fit: contain; border-radius: 4px; }
+        .wm-logo-only.wm-size-sm img { height: 18px; }
+        .wm-logo-only.wm-size-lg img { height: 38px; }
         .wm-tiled {
             position: absolute; inset: -30%; display: flex; flex-wrap: wrap;
             align-items: center; justify-content: space-around; gap: 28px;
@@ -88,6 +96,14 @@
             font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65);
             text-shadow: 0 1px 3px rgba(0,0,0,0.55); white-space: nowrap;
         }
+        .wm-tiled span.wm-size-sm { font-size: 9px; }
+        .wm-tiled span.wm-size-lg { font-size: 14px; }
+        .wm-tiled img {
+            height: 24px; width: auto; object-fit: contain; opacity: 0.78;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45));
+        }
+        .wm-tiled img.wm-size-sm { height: 16px; }
+        .wm-tiled img.wm-size-lg { height: 34px; }
 
         /* Hiệu ứng kéo thả sắp xếp vị trí ảnh phòng */
         .img-drag-item {
@@ -467,55 +483,128 @@
                     <div class="lg:col-span-7 space-y-4">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div>
-                                <h3 class="font-extrabold text-slate-900 text-base">Tự động đóng dấu Logo vào ảnh phòng</h3>
-                                <p class="text-xs text-slate-500">Ảnh tải từ máy sẽ ghép cứng Logo + nén WebP. Ảnh Google Drive sẽ tự phủ Logo trên web.</p>
+                                <h3 class="font-extrabold text-slate-900 text-base">Tự động đóng dấu Logo &amp; Chữ vào ảnh phòng</h3>
+                                <p class="text-xs text-slate-500">Logo ảnh và Chữ đóng dấu tách riêng, mỗi phần có cài đặt vị trí, kích thước và độ rõ độc lập.</p>
                             </div>
-                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <label class="inline-flex items-center gap-2 cursor-pointer shrink-0">
                                 <input id="wmEnabledInput" type="checkbox" onchange="updateWatermarkDraftPreview()" class="w-5 h-5 accent-brand-600 rounded">
                                 <span class="text-xs font-bold text-slate-700">Bật đóng dấu</span>
                             </label>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                            <img id="wmLogoPreviewThumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                                class="hidden w-14 h-14 object-contain rounded-xl bg-white border border-slate-200 p-1">
-                            <div class="flex-1 min-w-[180px]">
-                                <div class="text-xs font-bold text-slate-800">File Logo thương hiệu (PNG nền trong suốt)</div>
-                                <div class="text-[11px] text-slate-500">Khuyên dùng ảnh nhỏ (&lt; 300KB). Có thể dùng riêng chữ, riêng ảnh hoặc cả hai.</div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-white hover:bg-brand-50 border border-brand-300 text-brand-700 text-xs font-bold">
-                                    <i class="fa-solid fa-upload mr-1"></i>Tải file Logo
-                                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleWatermarkLogoFile(event)" class="hidden">
+                        <!-- CÀI ĐẶT RIÊNG: LOGO ẢNH -->
+                        <div id="wmLogoSettingsCard" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5 transition">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs"><i class="fa-solid fa-image"></i></span>
+                                    <div>
+                                        <div class="text-xs font-extrabold text-slate-900">1. Cài đặt Logo ảnh</div>
+                                        <div class="text-[11px] text-slate-500">PNG nền trong suốt (&lt; 350KB)</div>
+                                    </div>
+                                </div>
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input id="wmLogoEnabledInput" type="checkbox" onchange="updateWatermarkDraftPreview()" class="w-4 h-4 accent-brand-600 rounded">
+                                    <span class="text-xs font-bold text-slate-700">Hiện Logo ảnh</span>
                                 </label>
-                                <button id="wmRemoveLogoBtn" onclick="removeWatermarkLogoFile()" class="hidden px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">Xóa ảnh</button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-white border border-slate-200">
+                                <img id="wmLogoPreviewThumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                                    class="hidden w-12 h-12 object-contain rounded-lg bg-slate-50 border border-slate-200 p-1">
+                                <div class="flex-1 min-w-[160px] text-[11px] text-slate-500">
+                                    Ảnh Logo tách rời hoàn toàn khỏi chữ để đặt ở góc riêng.
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-300 text-brand-700 text-xs font-bold">
+                                        <i class="fa-solid fa-upload mr-1"></i>Tải file Logo
+                                        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleWatermarkLogoFile(event)" class="hidden">
+                                    </label>
+                                    <button id="wmRemoveLogoBtn" onclick="removeWatermarkLogoFile()" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">Xóa ảnh</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Vị trí Logo ảnh</label>
+                                    <select id="wmLogoPositionInput" onchange="updateWatermarkDraftPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none">
+                                        <option value="top-left">Góc trên trái</option>
+                                        <option value="top-right">Góc trên phải</option>
+                                        <option value="bottom-left">Góc dưới trái</option>
+                                        <option value="bottom-right">Góc dưới phải</option>
+                                        <option value="center">Giữa ảnh</option>
+                                        <option value="tiled">Lặp chéo (Chống copy)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Kích thước Logo ảnh</label>
+                                    <select id="wmLogoSizeInput" onchange="updateWatermarkDraftPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none">
+                                        <option value="sm">Nhỏ</option>
+                                        <option value="md">Vừa</option>
+                                        <option value="lg">Lớn</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                                    <span>Độ rõ Logo ảnh</span>
+                                    <span id="wmLogoOpacityLabel" class="text-brand-700">85%</span>
+                                </div>
+                                <input id="wmLogoOpacityInput" type="range" min="20" max="100" value="85" oninput="updateWatermarkDraftPreview()" class="w-full accent-brand-600">
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <!-- CÀI ĐẶT RIÊNG: CHỮ ĐÓNG DẤU -->
+                        <div id="wmTextSettingsCard" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5 transition">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-font"></i></span>
+                                    <div>
+                                        <div class="text-xs font-extrabold text-slate-900">2. Cài đặt Chữ đóng dấu</div>
+                                        <div class="text-[11px] text-slate-500">Hiển thị tên thương hiệu hoặc hotline riêng</div>
+                                    </div>
+                                </div>
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input id="wmTextEnabledInput" type="checkbox" onchange="updateWatermarkDraftPreview()" class="w-4 h-4 accent-brand-600 rounded">
+                                    <span class="text-xs font-bold text-slate-700">Hiện chữ</span>
+                                </label>
+                            </div>
+
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Chữ đóng dấu (tùy chọn)</label>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Nội dung chữ đóng dấu</label>
                                 <input id="wmTextInput" type="text" oninput="updateWatermarkDraftPreview()" placeholder="VD: TrọThật.vn • 0906395524"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-600">
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-brand-600">
                             </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Vị trí đặt Logo</label>
-                                <select id="wmPositionInput" onchange="updateWatermarkDraftPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none">
-                                    <option value="bottom-right">Góc dưới phải</option>
-                                    <option value="bottom-left">Góc dưới trái</option>
-                                    <option value="top-right">Góc trên phải</option>
-                                    <option value="center">Giữa ảnh</option>
-                                    <option value="tiled">Lặp chéo (Chống copy)</option>
-                                </select>
-                            </div>
-                        </div>
 
-                        <div>
-                            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
-                                <span>Độ rõ Logo</span>
-                                <span id="wmOpacityLabel" class="text-brand-700">75%</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Vị trí đặt chữ</label>
+                                    <select id="wmTextPositionInput" onchange="updateWatermarkDraftPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none">
+                                        <option value="bottom-right">Góc dưới phải</option>
+                                        <option value="bottom-left">Góc dưới trái</option>
+                                        <option value="top-left">Góc trên trái</option>
+                                        <option value="top-right">Góc trên phải</option>
+                                        <option value="center">Giữa ảnh</option>
+                                        <option value="tiled">Lặp chéo (Chống copy)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Cỡ chữ đóng dấu</label>
+                                    <select id="wmTextSizeInput" onchange="updateWatermarkDraftPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none">
+                                        <option value="sm">Nhỏ</option>
+                                        <option value="md">Vừa</option>
+                                        <option value="lg">Lớn</option>
+                                    </select>
+                                </div>
                             </div>
-                            <input id="wmOpacityInput" type="range" min="20" max="100" value="75" oninput="updateWatermarkDraftPreview()" class="w-full accent-brand-600">
+
+                            <div>
+                                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                                    <span>Độ rõ chữ đóng dấu</span>
+                                    <span id="wmTextOpacityLabel" class="text-brand-700">75%</span>
+                                </div>
+                                <input id="wmTextOpacityInput" type="range" min="20" max="100" value="75" oninput="updateWatermarkDraftPreview()" class="w-full accent-brand-600">
+                            </div>
                         </div>
 
                         <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
@@ -1400,7 +1489,43 @@ const INITIAL_LEADS = [
 let rooms = [];
 let leads = [];
 let contactLogs = [];
-let watermarkConfig = { enabled: true, logoDataUrl: '', text: 'TrọThật.vn', position: 'bottom-right', opacity: 0.75 };
+function normalizeWatermarkConfig(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const clampOp = (v, fb) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(0.2, Math.min(1, n)) : fb;
+    };
+    const validPos = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center', 'tiled'];
+    const validSize = ['sm', 'md', 'lg'];
+    const fallbackPos = validPos.includes(src.position) ? src.position : 'bottom-right';
+    const fallbackOp = clampOp(src.opacity, 0.75);
+    return {
+        enabled: src.enabled !== undefined ? Boolean(src.enabled) : true,
+        logoEnabled: src.logoEnabled !== undefined ? Boolean(src.logoEnabled) : true,
+        logoDataUrl: typeof src.logoDataUrl === 'string' ? src.logoDataUrl : '',
+        logoPosition: validPos.includes(src.logoPosition) ? src.logoPosition : (src.logoDataUrl ? fallbackPos : 'top-left'),
+        logoOpacity: src.logoOpacity !== undefined ? clampOp(src.logoOpacity, 0.85) : 0.85,
+        logoSize: validSize.includes(src.logoSize) ? src.logoSize : 'md',
+        textEnabled: src.textEnabled !== undefined ? Boolean(src.textEnabled) : true,
+        text: src.text !== undefined ? String(src.text) : 'TrọThật.vn',
+        textPosition: validPos.includes(src.textPosition) ? src.textPosition : fallbackPos,
+        textOpacity: src.textOpacity !== undefined ? clampOp(src.textOpacity, fallbackOp) : fallbackOp,
+        textSize: validSize.includes(src.textSize) ? src.textSize : 'md',
+        position: fallbackPos,
+        opacity: fallbackOp
+    };
+}
+function getWatermarkStatusLabel(cfg) {
+    const c = normalizeWatermarkConfig(cfg);
+    if (!c.enabled) return 'Đang tắt đóng dấu Logo';
+    const hasLogo = c.logoEnabled && !!c.logoDataUrl;
+    const hasText = c.textEnabled && !!String(c.text || '').trim();
+    if (hasLogo && hasText) return `✓ Đang bật Logo ảnh & Chữ (${c.text.trim()})`;
+    if (hasLogo) return '✓ Đang bật Logo ảnh';
+    if (hasText) return `✓ Đang bật Chữ (${c.text.trim()})`;
+    return 'Đang bật nhưng chưa có Logo ảnh/Chữ';
+}
+let watermarkConfig = normalizeWatermarkConfig({});
 let watermarkDraft = { ...watermarkConfig };
 let contactConfig = { zaloPhone: '0906395524', messengerUrl: 'https://m.me/trothat' };
 let telegramConfig = { enabled: false, token: '', chatId: '' };
@@ -2393,7 +2518,7 @@ async function reloadAllData() {
             }));
             (st.data || []).forEach(s => {
                 if (s.key === 'contact' && s.value) contactConfig = { ...contactConfig, ...s.value };
-                if (s.key === 'watermark' && s.value) watermarkConfig = { ...watermarkConfig, ...s.value };
+                if (s.key === 'watermark' && s.value) watermarkConfig = normalizeWatermarkConfig({ ...watermarkConfig, ...s.value });
             });
         } catch (err) {
             showToast('Lỗi tải dữ liệu Supabase: ' + (err.message || ''), 'error');
@@ -2402,7 +2527,7 @@ async function reloadAllData() {
         rooms = loadFromStorage(STORAGE_KEYS.rooms, null) || JSON.parse(JSON.stringify(INITIAL_ROOMS));
         leads = loadFromStorage(STORAGE_KEYS.leads, null) || JSON.parse(JSON.stringify(INITIAL_LEADS));
         contactLogs = loadFromStorage(STORAGE_KEYS.logs, []);
-        watermarkConfig = { ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) };
+        watermarkConfig = normalizeWatermarkConfig({ ...watermarkConfig, ...loadFromStorage(STORAGE_KEYS.watermark, {}) });
         contactConfig = { ...contactConfig, ...loadFromStorage(STORAGE_KEYS.contact, {}) };
         telegramConfig = { ...telegramConfig, ...loadFromStorage(STORAGE_KEYS.telegram, {}) };
     }
@@ -2891,9 +3016,7 @@ function openRoomForm(id = null) {
 
     formImages = r && r.images ? [...r.images] : [];
     renderFormImagesPreview();
-    document.getElementById('formWmStatusText').textContent = watermarkConfig.enabled
-        ? `✓ Đang bật đóng dấu Logo (${watermarkConfig.text || 'Ảnh Logo'})`
-        : 'Đang tắt đóng dấu Logo';
+    document.getElementById('formWmStatusText').textContent = getWatermarkStatusLabel(watermarkConfig);
     document.getElementById('geocodeStatusText').textContent = '';
 
     cancelPendingGeocode();
@@ -3213,25 +3336,48 @@ async function autoGeocodeAddress(manual) {
 }
 
 /* Nén ảnh WebP + Đóng dấu Logo cứng + Đẩy Cloudinary (nếu cấu hình) */
-function renderWatermarkOverlayHtml(cfg, isDataUrlImage) {
-    if (!cfg || !cfg.enabled || isDataUrlImage) return '';
-    if (!cfg.logoDataUrl && !cfg.text) return '';
-    const op = Math.max(0.2, Math.min(1, Number(cfg.opacity) || 0.75));
-    if (cfg.position === 'tiled') {
-        const label = escapeHtml(cfg.text || 'TrọThật.vn');
-        return `<div class="wm-overlay" style="opacity:${op}"><div class="wm-tiled">${Array(8).fill(`<span>${label}</span>`).join('')}</div></div>`;
-    }
+function renderWatermarkOverlayHtml(rawCfg, isDataUrlImage) {
+    const cfg = normalizeWatermarkConfig(rawCfg);
+    if (!cfg.enabled || isDataUrlImage) return '';
+    const safeLogo = cfg.logoEnabled ? sanitizeUrl(cfg.logoDataUrl, true) : '';
+    const cleanText = cfg.textEnabled ? String(cfg.text || '').trim() : '';
+    if (!safeLogo && !cleanText) return '';
+
     const posMap = {
-        'bottom-right': 'items-end justify-end',
-        'bottom-left': 'items-end justify-start',
+        'top-left': 'items-start justify-start',
         'top-right': 'items-start justify-end',
+        'bottom-left': 'items-end justify-start',
+        'bottom-right': 'items-end justify-end',
         'center': 'items-center justify-center'
     };
-    const align = posMap[cfg.position] || posMap['bottom-right'];
-    const safeLogo = sanitizeUrl(cfg.logoDataUrl, true);
-    const imgHtml = safeLogo ? `<img src="${escapeHtml(safeLogo)}" alt="logo">` : '';
-    const txtHtml = cfg.text ? `<span>${escapeHtml(cfg.text)}</span>` : '';
-    return `<div class="wm-overlay ${align}" style="opacity:${op}"><div class="wm-badge">${imgHtml}${txtHtml}</div></div>`;
+    const logoSizeCls = `wm-size-${cfg.logoSize}`;
+    const textSizeCls = `wm-size-${cfg.textSize}`;
+    const buildLogoNode = (withOpacity) => `<div class="wm-logo-only ${logoSizeCls}"${withOpacity ? ` style="opacity:${cfg.logoOpacity}"` : ''}><img src="${escapeHtml(safeLogo)}" alt="logo"></div>`;
+    const buildTextNode = (withOpacity) => `<div class="wm-badge ${textSizeCls}"${withOpacity ? ` style="opacity:${cfg.textOpacity}"` : ''}><span>${escapeHtml(cleanText)}</span></div>`;
+
+    if (safeLogo && cleanText && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled') {
+        const align = posMap[cfg.logoPosition] || posMap['bottom-right'];
+        return `<div class="wm-overlay ${align} flex-wrap">${buildLogoNode(true)}${buildTextNode(true)}</div>`;
+    }
+
+    let html = '';
+    if (safeLogo) {
+        if (cfg.logoPosition === 'tiled') {
+            html += `<div class="wm-overlay" style="opacity:${cfg.logoOpacity}"><div class="wm-tiled">${Array(8).fill(`<img class="${logoSizeCls}" src="${escapeHtml(safeLogo)}" alt="logo">`).join('')}</div></div>`;
+        } else {
+            const align = posMap[cfg.logoPosition] || posMap['top-left'];
+            html += `<div class="wm-overlay ${align}" style="opacity:${cfg.logoOpacity}">${buildLogoNode(false)}</div>`;
+        }
+    }
+    if (cleanText) {
+        if (cfg.textPosition === 'tiled') {
+            html += `<div class="wm-overlay" style="opacity:${cfg.textOpacity}"><div class="wm-tiled">${Array(8).fill(`<span class="${textSizeCls}">${escapeHtml(cleanText)}</span>`).join('')}</div></div>`;
+        } else {
+            const align = posMap[cfg.textPosition] || posMap['bottom-right'];
+            html += `<div class="wm-overlay ${align}" style="opacity:${cfg.textOpacity}">${buildTextNode(false)}</div>`;
+        }
+    }
+    return html;
 }
 function compressAndWatermarkFile(file) {
     return new Promise((resolve) => {
@@ -3257,53 +3403,108 @@ function compressAndWatermarkFile(file) {
                     } catch { resolve(canvas.toDataURL('image/jpeg', 0.8)); }
                 };
 
-                if (!watermarkConfig.enabled || (!watermarkConfig.logoDataUrl && !watermarkConfig.text)) return finalize();
+                const cfg = normalizeWatermarkConfig(watermarkConfig);
+                const useLogo = cfg.enabled && cfg.logoEnabled && !!cfg.logoDataUrl;
+                const cleanText = cfg.enabled && cfg.textEnabled ? String(cfg.text || '').trim() : '';
+                if (!useLogo && !cleanText) return finalize();
 
-                const drawMark = (logoImg) => {
+                const sizeScale = { sm: 0.75, md: 1, lg: 1.35 };
+                const calcBoxPos = (pos, bw, bh, margin) => {
+                    if (pos === 'top-left') return { x: margin, y: margin };
+                    if (pos === 'top-right') return { x: w - bw - margin, y: margin };
+                    if (pos === 'bottom-left') return { x: margin, y: h - bh - margin };
+                    if (pos === 'center') return { x: (w - bw) / 2, y: (h - bh) / 2 };
+                    return { x: w - bw - margin, y: h - bh - margin };
+                };
+
+                const drawLogoLayer = (logoImg, textBoxOffset) => {
+                    if (!logoImg) return;
                     ctx.save();
-                    ctx.globalAlpha = watermarkConfig.opacity || 0.75;
-                    const txt = watermarkConfig.text || '';
-                    if (watermarkConfig.position === 'tiled') {
+                    ctx.globalAlpha = cfg.logoOpacity;
+                    const logoH = Math.max(22, Math.round(w * 0.052 * (sizeScale[cfg.logoSize] || 1)));
+                    const logoW = Math.round(logoH * (logoImg.width / logoImg.height));
+                    if (cfg.logoPosition === 'tiled') {
                         ctx.translate(w / 2, h / 2);
                         ctx.rotate(-24 * Math.PI / 180);
-                        ctx.font = `700 ${Math.max(14, Math.round(w * 0.025))}px "Be Vietnam Pro", sans-serif`;
-                        ctx.fillStyle = '#ffffff';
-                        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 4;
-                        const label = txt || 'TrọThật.vn';
-                        for (let y = -h; y < h; y += 110) {
-                            for (let x = -w; x < w; x += 260) ctx.fillText(label, x, y);
+                        for (let y = -h; y < h; y += 130) {
+                            for (let x = -w; x < w; x += 240) {
+                                ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 4;
+                                ctx.drawImage(logoImg, x, y, logoW, logoH);
+                            }
                         }
                         ctx.restore();
-                        return finalize();
+                        return;
                     }
-                    const fontSize = Math.max(13, Math.round(w * 0.024));
-                    ctx.font = `700 ${fontSize}px "Be Vietnam Pro", sans-serif`;
-                    const logoH = logoImg ? Math.round(fontSize * 1.45) : 0;
-                    const logoW = logoImg ? Math.round(logoH * (logoImg.width / logoImg.height)) : 0;
-                    const textW = txt ? ctx.measureText(txt).width : 0;
-                    const padX = 12, padY = 8, gap = (logoImg && txt) ? 8 : 0;
-                    const boxW = padX * 2 + logoW + gap + textW;
-                    const boxH = padY * 2 + Math.max(logoH, fontSize);
                     const margin = 14;
-                    let bx = w - boxW - margin, by = h - boxH - margin;
-                    if (watermarkConfig.position === 'bottom-left') { bx = margin; by = h - boxH - margin; }
-                    else if (watermarkConfig.position === 'top-right') { bx = w - boxW - margin; by = margin; }
-                    else if (watermarkConfig.position === 'center') { bx = (w - boxW) / 2; by = (h - boxH) / 2; }
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
-                    ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 8); ctx.fill();
-                    let curX = bx + padX;
-                    if (logoImg) { ctx.drawImage(logoImg, curX, by + (boxH - logoH) / 2, logoW, logoH); curX += logoW + gap; }
-                    if (txt) { ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, curX, by + boxH / 2); }
+                    const pos = calcBoxPos(cfg.logoPosition, logoW, logoH, margin);
+                    let lx = pos.x;
+                    if (textBoxOffset && cfg.logoPosition === cfg.textPosition) {
+                        if (cfg.logoPosition === 'bottom-right' || cfg.logoPosition === 'top-right') lx = Math.max(margin, pos.x - textBoxOffset - 8);
+                        else if (cfg.logoPosition === 'center') lx = Math.max(margin, pos.x - (textBoxOffset + 8) / 2);
+                    }
+                    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6;
+                    ctx.drawImage(logoImg, lx, pos.y, logoW, logoH);
                     ctx.restore();
+                };
+
+                const drawTextLayer = (logoBoxWidth) => {
+                    if (!cleanText) return;
+                    ctx.save();
+                    ctx.globalAlpha = cfg.textOpacity;
+                    const fontSize = Math.max(12, Math.round(w * 0.023 * (sizeScale[cfg.textSize] || 1)));
+                    ctx.font = `700 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+                    if (cfg.textPosition === 'tiled') {
+                        ctx.translate(w / 2, h / 2);
+                        ctx.rotate(-24 * Math.PI / 180);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 4;
+                        for (let y = -h; y < h; y += 110) {
+                            for (let x = -w; x < w; x += 260) ctx.fillText(cleanText, x, y);
+                        }
+                        ctx.restore();
+                        return;
+                    }
+                    const textW = ctx.measureText(cleanText).width;
+                    const padX = 12, padY = 8;
+                    const boxW = padX * 2 + textW;
+                    const boxH = padY * 2 + fontSize;
+                    const margin = 14;
+                    const pos = calcBoxPos(cfg.textPosition, boxW, boxH, margin);
+                    let bx = pos.x;
+                    if (logoBoxWidth && cfg.logoPosition === cfg.textPosition) {
+                        if (cfg.textPosition === 'top-left' || cfg.textPosition === 'bottom-left') bx = Math.min(w - boxW - margin, pos.x + logoBoxWidth + 8);
+                        else if (cfg.textPosition === 'center') bx = Math.min(w - boxW - margin, pos.x + (logoBoxWidth + 8) / 2);
+                    }
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+                    ctx.beginPath(); ctx.roundRect(bx, pos.y, boxW, boxH, 8); ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(cleanText, bx + padX, pos.y + boxH / 2);
+                    ctx.restore();
+                };
+
+                const renderAll = (logoImg) => {
+                    let textBoxW = 0, logoBoxW = 0;
+                    if (cleanText && cfg.textPosition !== 'tiled') {
+                        const fontSize = Math.max(12, Math.round(w * 0.023 * (sizeScale[cfg.textSize] || 1)));
+                        ctx.font = `700 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+                        textBoxW = 24 + ctx.measureText(cleanText).width;
+                    }
+                    if (logoImg && cfg.logoPosition !== 'tiled') {
+                        const logoH = Math.max(22, Math.round(w * 0.052 * (sizeScale[cfg.logoSize] || 1)));
+                        logoBoxW = Math.round(logoH * (logoImg.width / logoImg.height));
+                    }
+                    drawLogoLayer(logoImg, textBoxW);
+                    drawTextLayer(logoBoxW);
                     finalize();
                 };
 
-                if (watermarkConfig.logoDataUrl) {
+                if (useLogo) {
                     const lImg = new Image();
-                    lImg.onload = () => drawMark(lImg);
-                    lImg.onerror = () => drawMark(null);
-                    lImg.src = watermarkConfig.logoDataUrl;
-                } else drawMark(null);
+                    lImg.onload = () => renderAll(lImg);
+                    lImg.onerror = () => renderAll(null);
+                    lImg.src = cfg.logoDataUrl;
+                } else renderAll(null);
             };
             img.src = e.target.result;
         };
@@ -3504,9 +3705,7 @@ function openImageManagerModal(mode = 'edit', viewOpts = null) {
     document.getElementById('imgMgrEditActions').classList.toggle('hidden', !isEdit);
     document.getElementById('imgMgrLinkBar').classList.toggle('hidden', !isEdit);
     document.getElementById('imgMgrViewEditBtn').classList.toggle('hidden', isEdit || !imgMgrViewRoomId);
-    document.getElementById('imgMgrWmStatus').textContent = watermarkConfig.enabled
-        ? `✓ Đóng dấu Logo (${watermarkConfig.text || 'Ảnh Logo'})`
-        : 'Đang tắt đóng dấu Logo';
+    document.getElementById('imgMgrWmStatus').textContent = getWatermarkStatusLabel(watermarkConfig);
 
     setImageManagerCols(imgMgrCols);
     document.getElementById('imageManagerModal').classList.remove('hidden');
@@ -4392,11 +4591,17 @@ async function saveTelegramSettings(sendTest) {
 
 /* ===================== TAB 4: LOGO ===================== */
 function loadWatermarkTabUI() {
-    watermarkDraft = { ...watermarkConfig };
+    watermarkDraft = normalizeWatermarkConfig(watermarkConfig);
     document.getElementById('wmEnabledInput').checked = !!watermarkDraft.enabled;
+    document.getElementById('wmLogoEnabledInput').checked = !!watermarkDraft.logoEnabled;
+    document.getElementById('wmLogoPositionInput').value = watermarkDraft.logoPosition || 'top-left';
+    document.getElementById('wmLogoSizeInput').value = watermarkDraft.logoSize || 'md';
+    document.getElementById('wmLogoOpacityInput').value = Math.round((watermarkDraft.logoOpacity || 0.85) * 100);
+    document.getElementById('wmTextEnabledInput').checked = !!watermarkDraft.textEnabled;
     document.getElementById('wmTextInput').value = watermarkDraft.text || '';
-    document.getElementById('wmPositionInput').value = watermarkDraft.position || 'bottom-right';
-    document.getElementById('wmOpacityInput').value = Math.round((watermarkDraft.opacity || 0.75) * 100);
+    document.getElementById('wmTextPositionInput').value = watermarkDraft.textPosition || 'bottom-right';
+    document.getElementById('wmTextSizeInput').value = watermarkDraft.textSize || 'md';
+    document.getElementById('wmTextOpacityInput').value = Math.round((watermarkDraft.textOpacity || 0.75) * 100);
     updateWatermarkDraftPreview();
 }
 function handleWatermarkLogoFile(e) {
@@ -4416,6 +4621,8 @@ function handleWatermarkLogoFile(e) {
         const cleanData = sanitizeUrl(ev.target.result, true);
         if (!cleanData) return showToast('Tệp ảnh Logo không hợp lệ!', 'error');
         watermarkDraft.logoDataUrl = cleanData;
+        watermarkDraft.logoEnabled = true;
+        document.getElementById('wmLogoEnabledInput').checked = true;
         updateWatermarkDraftPreview();
     };
     reader.readAsDataURL(f);
@@ -4424,11 +4631,28 @@ function handleWatermarkLogoFile(e) {
 function removeWatermarkLogoFile() { watermarkDraft.logoDataUrl = ''; updateWatermarkDraftPreview(); }
 function updateWatermarkDraftPreview() {
     watermarkDraft.enabled = document.getElementById('wmEnabledInput').checked;
+    watermarkDraft.logoEnabled = document.getElementById('wmLogoEnabledInput').checked;
+    watermarkDraft.logoPosition = document.getElementById('wmLogoPositionInput').value;
+    watermarkDraft.logoSize = document.getElementById('wmLogoSizeInput').value;
+    const logoPct = Number(document.getElementById('wmLogoOpacityInput').value) || 85;
+    watermarkDraft.logoOpacity = logoPct / 100;
+    document.getElementById('wmLogoOpacityLabel').textContent = `${logoPct}%`;
+
+    watermarkDraft.textEnabled = document.getElementById('wmTextEnabledInput').checked;
     watermarkDraft.text = document.getElementById('wmTextInput').value.trim();
-    watermarkDraft.position = document.getElementById('wmPositionInput').value;
-    const pct = Number(document.getElementById('wmOpacityInput').value) || 75;
-    watermarkDraft.opacity = pct / 100;
-    document.getElementById('wmOpacityLabel').textContent = `${pct}%`;
+    watermarkDraft.textPosition = document.getElementById('wmTextPositionInput').value;
+    watermarkDraft.textSize = document.getElementById('wmTextSizeInput').value;
+    const textPct = Number(document.getElementById('wmTextOpacityInput').value) || 75;
+    watermarkDraft.textOpacity = textPct / 100;
+    document.getElementById('wmTextOpacityLabel').textContent = `${textPct}%`;
+
+    watermarkDraft.position = watermarkDraft.textPosition;
+    watermarkDraft.opacity = watermarkDraft.textOpacity;
+
+    const logoCard = document.getElementById('wmLogoSettingsCard');
+    const textCard = document.getElementById('wmTextSettingsCard');
+    if (logoCard) logoCard.classList.toggle('opacity-60', !watermarkDraft.enabled || !watermarkDraft.logoEnabled);
+    if (textCard) textCard.classList.toggle('opacity-60', !watermarkDraft.enabled || !watermarkDraft.textEnabled);
 
     const thumb = document.getElementById('wmLogoPreviewThumb');
     const rmBtn = document.getElementById('wmRemoveLogoBtn');
@@ -4442,7 +4666,7 @@ function updateWatermarkDraftPreview() {
 }
 function resetWatermarkDraft() { loadWatermarkTabUI(); showToast('Đã hoàn tác thay đổi Logo', 'info'); }
 async function saveWatermarkSettings() {
-    watermarkConfig = { ...watermarkDraft };
+    watermarkConfig = normalizeWatermarkConfig(watermarkDraft);
     if (isLiveMode && supabaseClient) {
         const { error } = await supabaseClient.from('app_settings').upsert({
             key: 'watermark', value: watermarkConfig, updated_at: new Date().toISOString()
@@ -4451,7 +4675,7 @@ async function saveWatermarkSettings() {
     } else {
         saveToStorage(STORAGE_KEYS.watermark, watermarkConfig);
     }
-    showToast('Đã lưu cài đặt đóng dấu Logo thành công!');
+    showToast('Đã lưu cài đặt đóng dấu Logo & Chữ thành công!');
 }
 
 /* ===================== TAB 5: ZALO & MESSENGER ===================== */

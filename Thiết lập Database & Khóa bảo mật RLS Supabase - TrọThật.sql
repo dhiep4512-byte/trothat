@@ -108,7 +108,7 @@ create policy "settings_admin_only" on public.app_settings for all to authentica
 
 insert into public.app_settings (key, value) values
     ('contact', '{"zaloPhone":"0906395524","messengerUrl":"https://m.me/trothat"}'::jsonb),
-    ('watermark', '{"enabled":true,"logoDataUrl":"","text":"TrọThật.vn","position":"bottom-right","opacity":0.75}'::jsonb)
+    ('watermark', '{"enabled":true,"logoEnabled":true,"logoDataUrl":"","logoPosition":"top-left","logoOpacity":0.85,"logoSize":"md","textEnabled":true,"text":"TrọThật.vn","textPosition":"bottom-right","textOpacity":0.75,"textSize":"md","position":"bottom-right","opacity":0.75}'::jsonb)
 on conflict (key) do nothing;
 
 create or replace function public.increment_room_view(p_room_id text) returns void language plpgsql security definer set search_path = public as $$
