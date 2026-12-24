@@ -418,6 +418,17 @@ async function handleVerifyCaptcha(request, env, url) {
     return jsonResp({ ok: true, captchaEnabled: true }, 200, cookie ? { 'Set-Cookie': cookie } : {});
 }
 
+const VALID_PHONE_PREFIXES = new Set([
+    '032', '033', '034', '035', '036', '037', '038', '039', '086', '095', '096', '097', '098',
+    '081', '082', '083', '084', '085', '088', '091', '094',
+    '070', '076', '077', '078', '079', '089', '090', '093',
+    '052', '056', '058', '092'
+]);
+
+function isValidVnPhone(phone) {
+    return /^\d{10}$/.test(phone) && VALID_PHONE_PREFIXES.has(phone.slice(0, 3));
+}
+
 async function handleLeadSubmit(request, env, url) {
     if (request.method !== 'POST') return jsonResp({ ok: false, error: 'Method not allowed' }, 405);
     if (isSuspiciousBot(request) || !isAllowedSameOrigin(request, url, true)) {
@@ -447,7 +458,7 @@ async function handleLeadSubmit(request, env, url) {
     const district = String(body.district || '').trim().slice(0, 60);
     const budget = String(body.budget || '').trim().slice(0, 60);
     const note = String(body.note || '').trim().slice(0, 350);
-    if (!name || !/^0\d{8,10}$/.test(phone)) {
+    if (!name || !isValidVnPhone(phone)) {
         return jsonResp({ ok: false, error: 'Tên hoặc SĐT không hợp lệ!' }, 400);
     }
 
@@ -864,7 +875,7 @@ async function handleLegacyNotify(request, env, url) {
             if (!check.ok) return jsonResp({ ok: false, requireCaptcha: true, error: check.error }, 403);
         }
         const phone = String(body.phone || '').replace(/\D/g, ''), name = String(body.name || '').trim().slice(0, 80);
-        if (!name || !/^0\d{8,10}$/.test(phone)) return jsonResp({ ok: false, error: 'Invalid lead data' }, 400);
+        if (!name || !isValidVnPhone(phone)) return jsonResp({ ok: false, error: 'Invalid lead data' }, 400);
         msg = '📩 <b>KHÁCH NHỜ TÌM PHÒNG</b>\n• Tên: ' + escHtml(name) + '\n• SĐT: <b>' + escHtml(phone) + '</b>\n• Khu vực: ' + escHtml(String(body.district || '').slice(0, 60)) + ' (' + escHtml(String(body.budget || '').slice(0, 40)) + ')\n• Ghi chú: ' + escHtml(String(body.note || 'Không có').slice(0, 300));
     } else {
         return jsonResp({ ok: false, error: 'Bad type' }, 400);
