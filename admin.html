@@ -1144,8 +1144,8 @@
 
                 <div id="impBodySheet" class="hidden space-y-3">
                     <div class="p-3 rounded-xl bg-brand-50 border border-brand-200 text-[11px] text-brand-900 leading-relaxed space-y-1">
-                        <div class="font-bold"><i class="fa-solid fa-table mr-1"></i>Hỗ trợ dán trực tiếp từ Google Sheets 22 cột của bạn (copy nguyên bảng, kèm hay không kèm dòng tiêu đề đều được):</div>
-                        <div class="text-slate-600 font-mono text-[10px]">ID | Thời Gian | Ngõ | Địa chỉ chữ | Quận/Huyện | Loại phòng | Giá | Diện Tích | Thang máy | Điện | Nước | ĐV nước | Mạng | Dịch vụ chung | ĐV dịch vụ | Tiền cọc | Số người tối đa | Thú cưng | Xe điện | Gần | Khách nước ngoài | Link Ảnh Drive</div>
+                        <div class="font-bold"><i class="fa-solid fa-table mr-1"></i>Hỗ trợ dán trực tiếp từ Google Sheets 21 cột của bạn (copy nguyên bảng, kèm hay không kèm dòng tiêu đề đều được):</div>
+                        <div class="text-slate-600 font-mono text-[10px]">ID | Thời Gian | Ngõ | Địa chỉ chữ | Quận/Huyện | Loại phòng | Giá | Diện Tích | Thang máy | Điện | Nước | Mạng | Dịch vụ chung | Tiền cọc | Số người tối đa | Thú cưng | Xe điện | PCCC | Gần | Khách nước ngoài | Link Ảnh Drive</div>
                         <div class="text-brand-800">• Hiển thị công khai <b>Ngõ + Địa chỉ chữ</b>, tự chuyển đổi <b>Link Ảnh Drive</b>, mã <b>ID</b> trùng sẽ tự cập nhật.</div>
                     </div>
                     <textarea id="sheetRawInput" rows="7" placeholder="Bôi đen các dòng trong Google Sheets → Ctrl+C → dán (Ctrl+V) vào đây..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-brand-600"></textarea>
@@ -3592,15 +3592,15 @@ async function importSheetRows() {
             // Bỏ qua dòng tiêu đề (ID | Thời Gian | Ngõ ... hoặc MÃ | ...)
             if (!col0 || col0Up === 'ID' || col0Up === 'MÃ' || col0Up === 'CODE' || col0Up === 'MÃ PHÒNG') continue;
 
-            // Tự nhận diện bảng 22 cột của bạn (từ 10 cột trở lên) hay bảng rút gọn 9 cột cũ
-            const isFull22Format = cols.length >= 10;
+            // Tự nhận diện bảng 21 cột của bạn (từ 10 cột trở lên) hay bảng rút gọn 9 cột cũ
+            const isFullFormat = cols.length >= 10;
             let code, title, dist, publicAddress, privateAddress, price, area, roomType;
             let availCount = 1, ownerPhone = '', commission = '';
             let elevator = true, balcony = true, noOwner = true, pet = false, ev = false;
             let fees = { elec: '3.800đ/số', water: '30k/khối', internet: '100k/phòng', service: '150k/người' };
             let desc = '', images = [], checkedAt = Date.now();
 
-            if (isFull22Format) {
+            if (isFullFormat) {
                 code = col0Up;
                 checkedAt = parseSheetDateTs(cols[1]);
                 const ngo = (cols[2] || '').trim();
@@ -3612,17 +3612,18 @@ async function importSheetRows() {
                 elevator = parseSheetBool(cols[8]);
                 fees = {
                     elec: formatSheetFee(cols[9], '', 'số') || '3.800đ/số',
-                    water: formatSheetFee(cols[10], cols[11], 'khối') || '30k/khối',
-                    internet: formatSheetFee(cols[12], '', 'phòng') || '100k/phòng',
-                    service: formatSheetFee(cols[13], cols[14], 'người') || '150k/người'
+                    water: formatSheetFee(cols[10], '', 'khối') || '30k/khối',
+                    internet: formatSheetFee(cols[11], '', 'phòng') || '100k/phòng',
+                    service: formatSheetFee(cols[12], '', 'người') || '150k/người'
                 };
-                const deposit = (cols[15] || '').trim();
-                const maxPeople = (cols[16] || '').trim();
-                pet = parseSheetBool(cols[17]);
-                ev = parseSheetBool(cols[18]);
-                const nearby = (cols[19] || '').trim();
-                const foreigner = (cols[20] || '').trim();
-                images = extractDriveLinks(cols[21]);
+                const deposit = (cols[13] || '').trim();
+                const maxPeople = (cols[14] || '').trim();
+                pet = parseSheetBool(cols[15]);
+                ev = parseSheetBool(cols[16]);
+                const pccc = (cols[17] || '').trim();
+                const nearby = (cols[18] || '').trim();
+                const foreigner = (cols[19] || '').trim();
+                images = extractDriveLinks(cols[20]);
 
                 // Hiển thị công khai Địa chỉ chữ (ghép thêm Ngõ nếu có và chưa nằm trong Địa chỉ chữ)
                 if (ngo && addrText) {
@@ -3642,6 +3643,7 @@ async function importSheetRows() {
                 if (nearby) descParts.push(`• Gần: ${nearby}`);
                 if (deposit) descParts.push(`• Tiền cọc: ${deposit}`);
                 if (maxPeople) descParts.push(`• Ở tối đa: ${maxPeople}`);
+                if (pccc) descParts.push(`• PCCC: ${pccc}`);
                 if (foreigner) descParts.push(`• Khách nước ngoài: ${foreigner}`);
                 desc = descParts.join('\n');
             } else {
@@ -3671,7 +3673,7 @@ async function importSheetRows() {
                 existing.type = roomType;
                 existing.availableCount = availCount;
                 existing.active = availCount > 0;
-                if (isFull22Format) {
+                if (isFullFormat) {
                     existing.elevator = elevator;
                     existing.pet = pet;
                     existing.ev = ev;
