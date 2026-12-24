@@ -338,14 +338,14 @@ img.src = window.FALLBACK_ROOM_IMG;
                 <div><h3 class="font-extrabold text-base">Nhờ tìm phòng miễn phí</h3><p class="text-xs text-brand-100">Gửi nhu cầu — mình lọc căn đẹp gửi qua Zalo sau 5 phút</p></div>
                 <button aria-label="Đóng biểu mẫu nhờ tìm phòng" onclick="closeNeedRoomModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
-            <form onsubmit="submitNeedRoomForm(event)" class="p-5 space-y-3.5 text-sm">
+            <form onsubmit="submitNeedRoomForm(event)" novalidate class="p-5 space-y-3.5 text-sm">
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label for="leadName" class="block text-xs font-bold text-slate-700 mb-1">Tên của bạn *</label><input id="leadName" required maxlength="80" type="text" placeholder="VD: Minh Anh" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 outline-none"></div>
+                    <div><label for="leadName" class="block text-xs font-bold text-slate-700 mb-1">Tên của bạn *</label><input id="leadName" required maxlength="80" type="text" placeholder="VD: Minh Anh" oninput="setLeadFieldError('leadName','leadNameError','')" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 outline-none"><p id="leadNameError" class="hidden text-[11px] font-medium text-red-600 mt-1"></p></div>
                     <div><label for="leadPhone" class="block text-xs font-bold text-slate-700 mb-1">SĐT / Zalo *</label><input id="leadPhone" required type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" oninput="handleLeadPhoneInput(this)" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 outline-none"><p id="leadPhoneError" class="hidden text-[11px] font-medium text-red-600 mt-1"></p></div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label for="leadDistrict" class="block text-xs font-bold text-slate-700 mb-1">Quận muốn ở</label><select id="leadDistrict" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Cầu Giấy">Cầu Giấy</option><option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option><option value="Thanh Xuân">Thanh Xuân</option><option value="Đống Đa">Đống Đa</option><option value="Ba Đình">Ba Đình</option><option value="Hai Bà Trưng">Hai Bà Trưng</option><option value="Hoàng Mai">Hoàng Mai</option><option value="Hà Đông">Hà Đông</option><option value="Tây Hồ">Tây Hồ</option><option value="Long Biên">Long Biên</option><option value="Hoàn Kiếm">Hoàn Kiếm</option><option value="Hoài Đức">Hoài Đức</option><option value="Đại Mỗ">Đại Mỗ</option><option value="Tây Mỗ">Tây Mỗ</option><option value="Thanh Trì">Thanh Trì</option></select></div>
-                    <div><label for="leadBudget" class="block text-xs font-bold text-slate-700 mb-1">Ngân sách</label><select id="leadBudget" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"><option value="Dưới 3.5 triệu">Dưới 3.5 triệu</option><option value="3.5 - 5 triệu" selected>3.5 - 5 triệu</option><option value="5 - 7 triệu">5 - 7 triệu</option><option value="Trên 7 triệu">Trên 7 triệu</option></select></div>
+                    <div><label for="leadDistrict" class="block text-xs font-bold text-slate-700 mb-1">Quận muốn ở *</label><select id="leadDistrict" required onchange="setLeadFieldError('leadDistrict','leadDistrictError','')" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 bg-white outline-none"><option value="" selected>-- Chọn quận --</option><option value="Cầu Giấy">Cầu Giấy</option><option value="Bắc Từ Liêm">Bắc Từ Liêm</option><option value="Nam Từ Liêm">Nam Từ Liêm</option><option value="Thanh Xuân">Thanh Xuân</option><option value="Đống Đa">Đống Đa</option><option value="Ba Đình">Ba Đình</option><option value="Hai Bà Trưng">Hai Bà Trưng</option><option value="Hoàng Mai">Hoàng Mai</option><option value="Hà Đông">Hà Đông</option><option value="Tây Hồ">Tây Hồ</option><option value="Long Biên">Long Biên</option><option value="Hoàn Kiếm">Hoàn Kiếm</option><option value="Hoài Đức">Hoài Đức</option><option value="Đại Mỗ">Đại Mỗ</option><option value="Tây Mỗ">Tây Mỗ</option><option value="Thanh Trì">Thanh Trì</option></select><p id="leadDistrictError" class="hidden text-[11px] font-medium text-red-600 mt-1"></p></div>
+                    <div><label for="leadBudget" class="block text-xs font-bold text-slate-700 mb-1">Ngân sách *</label><select id="leadBudget" required onchange="setLeadFieldError('leadBudget','leadBudgetError','')" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 bg-white outline-none"><option value="" selected>-- Chọn ngân sách --</option><option value="Dưới 3.5 triệu">Dưới 3.5 triệu</option><option value="3.5 - 5 triệu">3.5 - 5 triệu</option><option value="5 - 7 triệu">5 - 7 triệu</option><option value="Trên 7 triệu">Trên 7 triệu</option></select><p id="leadBudgetError" class="hidden text-[11px] font-medium text-red-600 mt-1"></p></div>
                 </div>
                 <div class="hp-field" aria-hidden="true"><label for="leadWebsite">Website</label><input id="leadWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
                 <div><label for="leadNote" class="block text-xs font-bold text-slate-700 mb-1">Yêu cầu thêm</label><textarea id="leadNote" maxlength="350" rows="2" placeholder="VD: Cần ban công thoáng, có 1 xe máy điện..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-700 outline-none"></textarea></div>
@@ -1019,9 +1019,9 @@ const VALID_PHONE_PREFIXES = [
     '070', '076', '077', '078', '079', '089', '090', '093',
     '052', '056', '058', '092'
 ];
-function setLeadPhoneError(msg) {
-    const inp = document.getElementById('leadPhone');
-    const err = document.getElementById('leadPhoneError');
+function setLeadFieldError(inputId, errorId, msg) {
+    const inp = document.getElementById(inputId);
+    const err = document.getElementById(errorId);
     if (inp) {
         inp.classList.toggle('border-red-500', !!msg);
         inp.classList.toggle('focus:border-red-500', !!msg);
@@ -1032,6 +1032,9 @@ function setLeadPhoneError(msg) {
         err.textContent = msg || '';
         err.classList.toggle('hidden', !msg);
     }
+}
+function setLeadPhoneError(msg) {
+    setLeadFieldError('leadPhone', 'leadPhoneError', msg);
 }
 function handleLeadPhoneInput(input) {
     const digits = String(input.value || '').replace(/\D/g, '').slice(0, 10);
@@ -1061,7 +1064,14 @@ function handleLeadPhoneInput(input) {
 function isValidLeadPhone(phone) {
     return /^\d{10}$/.test(phone) && VALID_PHONE_PREFIXES.includes(phone.slice(0, 3));
 }
-function openNeedRoomModal() { setLeadPhoneError(''); document.getElementById('needRoomModal').classList.remove('hidden'); renderLeadTurnstile(); }
+function openNeedRoomModal() {
+    setLeadFieldError('leadName', 'leadNameError', '');
+    setLeadPhoneError('');
+    setLeadFieldError('leadDistrict', 'leadDistrictError', '');
+    setLeadFieldError('leadBudget', 'leadBudgetError', '');
+    document.getElementById('needRoomModal').classList.remove('hidden');
+    renderLeadTurnstile();
+}
 function closeNeedRoomModal() { document.getElementById('needRoomModal').classList.add('hidden'); }
 async function submitNeedRoomForm(e) {
 e.preventDefault();
@@ -1069,17 +1079,44 @@ const now = Date.now();
 if (now - lastLeadSubmitAt < 30000) return showToast('Vui lòng chờ 30 giây!', 'error');
 const name = document.getElementById('leadName').value.trim().slice(0, 80);
 const phone = document.getElementById('leadPhone').value.replace(/\D/g, '');
-const district = document.getElementById('leadDistrict').value;
-const budget = document.getElementById('leadBudget').value;
+const district = document.getElementById('leadDistrict').value.trim();
+const budget = document.getElementById('leadBudget').value.trim();
 const note = document.getElementById('leadNote').value.trim().slice(0, 350);
 const website = (document.getElementById('leadWebsite')?.value || '').trim();
-if (!isValidLeadPhone(phone)) {
-    const msg = phone.length >= 3 && !VALID_PHONE_PREFIXES.includes(phone.slice(0, 3))
-        ? 'Đầu số không hợp lệ!'
-        : 'Vui lòng nhập đủ 10 số điện thoại hợp lệ!';
+let firstInvalid = null;
+let firstMsg = '';
+if (!name) {
+    setLeadFieldError('leadName', 'leadNameError', 'Vui lòng nhập tên của bạn!');
+    if (!firstInvalid) { firstInvalid = 'leadName'; firstMsg = 'Vui lòng nhập tên của bạn!'; }
+} else {
+    setLeadFieldError('leadName', 'leadNameError', '');
+}
+if (phone.length !== 10) {
+    const msg = 'Số điện thoại phải có đúng 10 số!';
     setLeadPhoneError(msg);
-    document.getElementById('leadPhone')?.focus();
-    return showToast(msg, 'error');
+    if (!firstInvalid) { firstInvalid = 'leadPhone'; firstMsg = msg; }
+} else if (!isValidLeadPhone(phone)) {
+    const msg = 'Đầu số không hợp lệ!';
+    setLeadPhoneError(msg);
+    if (!firstInvalid) { firstInvalid = 'leadPhone'; firstMsg = msg; }
+} else {
+    setLeadPhoneError('');
+}
+if (!district) {
+    setLeadFieldError('leadDistrict', 'leadDistrictError', 'Vui lòng chọn quận muốn ở!');
+    if (!firstInvalid) { firstInvalid = 'leadDistrict'; firstMsg = 'Vui lòng chọn quận muốn ở!'; }
+} else {
+    setLeadFieldError('leadDistrict', 'leadDistrictError', '');
+}
+if (!budget) {
+    setLeadFieldError('leadBudget', 'leadBudgetError', 'Vui lòng chọn ngân sách!');
+    if (!firstInvalid) { firstInvalid = 'leadBudget'; firstMsg = 'Vui lòng chọn ngân sách!'; }
+} else {
+    setLeadFieldError('leadBudget', 'leadBudgetError', '');
+}
+if (firstInvalid) {
+    document.getElementById(firstInvalid)?.focus();
+    return showToast(firstMsg, 'error');
 }
 if (isHttpHosted) {
 if (captchaConfig.enabled && !leadCaptchaToken) return showToast('Vui lòng hoàn tất xác minh CAPTCHA trước khi gửi!', 'error');

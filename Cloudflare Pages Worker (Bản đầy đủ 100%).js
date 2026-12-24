@@ -458,8 +458,8 @@ async function handleLeadSubmit(request, env, url) {
     const district = String(body.district || '').trim().slice(0, 60);
     const budget = String(body.budget || '').trim().slice(0, 60);
     const note = String(body.note || '').trim().slice(0, 350);
-    if (!name || !isValidVnPhone(phone)) {
-        return jsonResp({ ok: false, error: 'Tên hoặc SĐT không hợp lệ!' }, 400);
+    if (!name || !isValidVnPhone(phone) || !district || !budget) {
+        return jsonResp({ ok: false, error: 'Vui lòng điền đầy đủ Tên, SĐT (10 số), Quận muốn ở và Ngân sách!' }, 400);
     }
 
     const { sbUrl, sbKey } = getSupabaseServerCreds(env);
@@ -875,8 +875,9 @@ async function handleLegacyNotify(request, env, url) {
             if (!check.ok) return jsonResp({ ok: false, requireCaptcha: true, error: check.error }, 403);
         }
         const phone = String(body.phone || '').replace(/\D/g, ''), name = String(body.name || '').trim().slice(0, 80);
-        if (!name || !isValidVnPhone(phone)) return jsonResp({ ok: false, error: 'Invalid lead data' }, 400);
-        msg = '📩 <b>KHÁCH NHỜ TÌM PHÒNG</b>\n• Tên: ' + escHtml(name) + '\n• SĐT: <b>' + escHtml(phone) + '</b>\n• Khu vực: ' + escHtml(String(body.district || '').slice(0, 60)) + ' (' + escHtml(String(body.budget || '').slice(0, 40)) + ')\n• Ghi chú: ' + escHtml(String(body.note || 'Không có').slice(0, 300));
+        const district = String(body.district || '').trim().slice(0, 60), budget = String(body.budget || '').trim().slice(0, 40);
+        if (!name || !isValidVnPhone(phone) || !district || !budget) return jsonResp({ ok: false, error: 'Invalid lead data' }, 400);
+        msg = '📩 <b>KHÁCH NHỜ TÌM PHÒNG</b>\n• Tên: ' + escHtml(name) + '\n• SĐT: <b>' + escHtml(phone) + '</b>\n• Khu vực: ' + escHtml(district) + ' (' + escHtml(budget) + ')\n• Ghi chú: ' + escHtml(String(body.note || 'Không có').slice(0, 300));
     } else {
         return jsonResp({ ok: false, error: 'Bad type' }, 400);
     }
