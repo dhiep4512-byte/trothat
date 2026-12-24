@@ -3017,6 +3017,7 @@ function openRoomForm(id = null) {
     document.getElementById('fAvail').value = r ? r.availableCount : 1;
     document.getElementById('fDistrict').value = r ? r.district : 'Bắc Từ Liêm';
     document.getElementById('fPublicAddress').value = r ? r.publicAddress : '';
+    document.getElementById('fNearAddress').value = r ? (r.privateAddress || '') : '';
     document.getElementById('fPrivateAddress').value = r ? (r.privateAddress || '') : '';
     document.getElementById('fOwnerPhone').value = r ? (r.ownerPhone || '') : '';
     document.getElementById('fCommission').value = r ? (r.commission || '') : '';
@@ -4034,7 +4035,7 @@ async function saveRoomForm(e) {
         active: avail > 0,
         district: dist,
         publicAddress: document.getElementById('fPublicAddress').value.trim(),
-        privateAddress: document.getElementById('fPrivateAddress').value.trim(),
+        privateAddress: document.getElementById('fNearAddress').value.trim(),
         ownerPhone: document.getElementById('fOwnerPhone').value.trim(),
         commission: document.getElementById('fCommission').value.trim(),
         lat: parseFloat(document.getElementById('fLat').value) || dLat,
