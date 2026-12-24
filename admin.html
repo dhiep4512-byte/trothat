@@ -822,6 +822,10 @@
                             <input id="fPublicAddress" required oninput="scheduleAutoGeocode()" type="text" placeholder="VD: Ngõ 105 Tân Xuân, Xuân Đỉnh" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-brand-600">
                         </div>
                     </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Địa chỉ gần để ghim map <span class="font-normal text-slate-500">(không hiện ở trang khách)</span></label>
+                        <input id="fNearAddress" oninput="scheduleAutoGeocode()" type="text" placeholder="VD: Số 18 ngõ 142 Nguyễn Đình Hoàn, gần cầu T11..." class="w-full px-2 py-1 rounded-xl border border-slate-300 bg-white outline-none focus:border-brand-600 text-sm">
+                    </div>
                     <div class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-amber-800 mb-1">Số nhà nội bộ (Bảo mật)</label>
@@ -840,7 +844,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span class="font-bold text-slate-700">Ghim vị trí bản đồ <span id="geocodeStatusText" class="text-brand-700 font-semibold ml-1"></span></span>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="togglePickerMapFullscreen()" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold"><i class="fa-solid fa-expand mr-1"></i>Phóng to</button>
+                                <button type="button" onclick="togglePickerMapFullscreen()" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold"><i class="fa-solid fa-expand mr-1"></i>Toàn màn hình</button>
                                 <button type="button" onclick="autoGeocodeAddress(true)" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold hover:bg-brand-700">Tự động ghim theo địa chỉ</button>
                             </div>
                         </div>
@@ -2617,12 +2621,15 @@ function scheduleAutoGeocode() {
 }
 async function autoGeocodeAddress(manual) {
     const pub = document.getElementById('fPublicAddress').value.trim();
+    const nearEl = document.getElementById('fNearAddress');
+    const near = nearEl ? nearEl.value.trim() : '';
     const priv = document.getElementById('fPrivateAddress').value.trim();
+    const detailAddr = near || priv;
     const dist = document.getElementById('fDistrict').value;
     const status = document.getElementById('geocodeStatusText');
     const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
     cancelPendingGeocode();
-    if (!pub && !priv) {
+    if (!pub && !detailAddr) {
         setPickerPosition(dLat, dLng, 14);
         status.textContent = '';
         return;
@@ -2633,8 +2640,8 @@ async function autoGeocodeAddress(manual) {
     geocodeAbortCtrl = ctrl;
     status.textContent = 'Đang tìm ghim chính xác...';
 
-    const queries = buildGeocodeQueries(pub, priv, dist);
-    const combinedRaw = `${pub} ${priv}`.trim();
+    const queries = buildGeocodeQueries(pub, detailAddr, dist);
+    const combinedRaw = `${pub} ${detailAddr}`.trim();
     const meta = {
         dLat, dLng,
         maxKm: DISTRICT_MAX_KM[dist] || 8,
