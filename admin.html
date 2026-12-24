@@ -2431,31 +2431,45 @@ function openRoomForm(id = null) {
     }, 150);
 }
 let pickerMapPlaceholder = null;
+let pickerMapOverlay = null;
 function togglePickerMapFullscreen() {
     const mapEl = document.getElementById('pickerMap');
     const collapseBtn = document.getElementById('btnCollapsePickerMap');
-    const isFull = mapEl.classList.contains('fixed');
+    const isFull = Boolean(pickerMapOverlay);
     if (isFull) {
-        mapEl.classList.remove('fixed', 'inset-0', 'z-[9999]', 'w-screen', 'h-screen', 'rounded-none');
+        mapEl.classList.remove('flex-1', 'w-full', 'rounded-none');
         mapEl.classList.add('w-full', 'h-36', 'rounded-xl', 'border', 'border-slate-300', 'z-10');
-        collapseBtn.classList.add('hidden');
-        collapseBtn.classList.remove('z-[10000]');
         if (pickerMapPlaceholder && pickerMapPlaceholder.parentNode) {
             pickerMapPlaceholder.parentNode.insertBefore(mapEl, pickerMapPlaceholder);
             pickerMapPlaceholder.remove();
             pickerMapPlaceholder = null;
         }
+        pickerMapOverlay.remove();
+        pickerMapOverlay = null;
+        if (collapseBtn) collapseBtn.classList.add('hidden');
     } else {
         if (!pickerMapPlaceholder) {
             pickerMapPlaceholder = document.createElement('div');
             pickerMapPlaceholder.className = 'w-full h-36';
             mapEl.parentNode.insertBefore(pickerMapPlaceholder, mapEl);
         }
-        document.body.appendChild(mapEl);
+        pickerMapOverlay = document.createElement('div');
+        pickerMapOverlay.className = 'fixed inset-0 z-[9999] bg-white flex flex-col';
+        pickerMapOverlay.innerHTML = `
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 bg-white shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></span>
+                    <span class="font-extrabold text-slate-900 text-sm sm:text-base">Ghim vị trí bản đồ</span>
+                </div>
+                <button type="button" onclick="togglePickerMapFullscreen()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-compress"></i><span>Xong</span>
+                </button>
+            </div>
+        `;
         mapEl.classList.remove('w-full', 'h-36', 'rounded-xl', 'border', 'border-slate-300', 'z-10');
-        mapEl.classList.add('fixed', 'inset-0', 'z-[9999]', 'w-screen', 'h-screen', 'rounded-none');
-        collapseBtn.classList.remove('hidden');
-        collapseBtn.classList.add('z-[10000]');
+        mapEl.classList.add('flex-1', 'w-full', 'rounded-none');
+        pickerMapOverlay.appendChild(mapEl);
+        document.body.appendChild(pickerMapOverlay);
     }
     setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 50);
 }
