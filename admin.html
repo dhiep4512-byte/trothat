@@ -2430,18 +2430,32 @@ function openRoomForm(id = null) {
         pickerMap.invalidateSize();
     }, 150);
 }
+let pickerMapPlaceholder = null;
 function togglePickerMapFullscreen() {
     const mapEl = document.getElementById('pickerMap');
     const collapseBtn = document.getElementById('btnCollapsePickerMap');
     const isFull = mapEl.classList.contains('fixed');
     if (isFull) {
-        mapEl.classList.remove('fixed', 'inset-0', 'z-[2000]', 'h-screen', 'rounded-none');
+        mapEl.classList.remove('fixed', 'inset-0', 'z-[9999]', 'w-screen', 'h-screen', 'rounded-none');
         mapEl.classList.add('w-full', 'h-36', 'rounded-xl', 'border', 'border-slate-300', 'z-10');
         collapseBtn.classList.add('hidden');
+        collapseBtn.classList.remove('z-[10000]');
+        if (pickerMapPlaceholder && pickerMapPlaceholder.parentNode) {
+            pickerMapPlaceholder.parentNode.insertBefore(mapEl, pickerMapPlaceholder);
+            pickerMapPlaceholder.remove();
+            pickerMapPlaceholder = null;
+        }
     } else {
+        if (!pickerMapPlaceholder) {
+            pickerMapPlaceholder = document.createElement('div');
+            pickerMapPlaceholder.className = 'w-full h-36';
+            mapEl.parentNode.insertBefore(pickerMapPlaceholder, mapEl);
+        }
+        document.body.appendChild(mapEl);
         mapEl.classList.remove('w-full', 'h-36', 'rounded-xl', 'border', 'border-slate-300', 'z-10');
-        mapEl.classList.add('fixed', 'inset-0', 'z-[2000]', 'h-screen', 'rounded-none');
+        mapEl.classList.add('fixed', 'inset-0', 'z-[9999]', 'w-screen', 'h-screen', 'rounded-none');
         collapseBtn.classList.remove('hidden');
+        collapseBtn.classList.add('z-[10000]');
     }
     setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 50);
 }
