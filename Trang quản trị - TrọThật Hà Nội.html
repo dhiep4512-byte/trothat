@@ -1942,6 +1942,15 @@ async function checkAuthOnLoad() {
         badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
         switchBtn.classList.toggle('hidden', isHardLockedSupabase);
 
+        if (pinRec && pinRec.mode === 'supabase') {
+            document.getElementById('authScreen').classList.remove('hidden');
+            document.getElementById('adminPanel').classList.add('hidden');
+            showQuickPinLoginUI(pinRec);
+            const { data } = await supabaseClient.auth.getSession();
+            if (!data || !data.session) initAdminTurnstile();
+            return;
+        }
+
         const { data } = await supabaseClient.auth.getSession();
         if (data && data.session) {
             const ok = await verifySupabaseAdmin(data.session.user.id);
@@ -1949,14 +1958,10 @@ async function checkAuthOnLoad() {
         }
         document.getElementById('authScreen').classList.remove('hidden');
         document.getElementById('adminPanel').classList.add('hidden');
-        if (pinRec && pinRec.mode === 'supabase') {
-            showQuickPinLoginUI(pinRec);
-        } else {
-            quickForm.classList.add('hidden');
-            sbForm.classList.remove('hidden');
-            localForm.classList.add('hidden');
-            document.getElementById('switchToQuickPinBtn').classList.add('hidden');
-        }
+        quickForm.classList.add('hidden');
+        sbForm.classList.remove('hidden');
+        localForm.classList.add('hidden');
+        document.getElementById('switchToQuickPinBtn').classList.add('hidden');
         initAdminTurnstile();
     } else {
         isLiveMode = false;
@@ -2018,6 +2023,17 @@ async function handleQuickPinLogin(e) {
             if (!supabaseClient) {
                 switchToFullLoginForm();
                 return showAuthError('Chưa kết nối Supabase, vui lòng đăng nhập lại.');
+            }
+            const { data: existingData } = await supabaseClient.auth.getSession();
+            if (existingData && existingData.session) {
+                const sameUser = !payload.email || !existingData.session.user?.email || existingData.session.user.email.toLowerCase() === payload.email.toLowerCase();
+                if (sameUser && await verifySupabaseAdmin(existingData.session.user.id)) {
+                    saveLockState(0, 0);
+                    sessionCredentials = { mode: 'supabase', email: payload.email, password: payload.password };
+                    isLiveMode = true;
+                    await enterAdminPanel();
+                    return;
+                }
             }
             if (adminCaptchaConfig.enabled) {
                 if (!adminTurnstileToken) return showAuthError('Vui lòng hoàn tất xác minh CAPTCHA trước khi đăng nhập!');
