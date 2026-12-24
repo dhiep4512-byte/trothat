@@ -2411,7 +2411,7 @@ function openRoomForm(id = null) {
         const curLng = parseFloat(document.getElementById('fLng').value) || lng;
         if (!pickerMap) {
             pickerMap = L.map('pickerMap').setView([curLat, curLng], 15);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 20, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(pickerMap);
+            L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=vi', { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '&copy; Google Maps' }).addTo(pickerMap);
             pickerMarker = L.marker([curLat, curLng], { draggable: true }).addTo(pickerMap);
             pickerMarker.on('dragend', () => {
                 cancelPendingGeocode();
