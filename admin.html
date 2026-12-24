@@ -267,7 +267,7 @@
                         </div>
                         <div class="sm:col-span-3">
                             <select id="adminDistrictFilter" onchange="clearAdminSelection(); adminPage=1; renderAdminRooms()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none">
-                                <option value="">Tất cả 12 Quận</option>
+                                <option value="">Tất cả Khu vực</option>
                                 <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
                                 <option value="Nam Từ Liêm">Nam Từ Liêm</option>
                                 <option value="Cầu Giấy">Cầu Giấy</option>
@@ -280,6 +280,10 @@
                                 <option value="Tây Hồ">Tây Hồ</option>
                                 <option value="Long Biên">Long Biên</option>
                                 <option value="Hoàn Kiếm">Hoàn Kiếm</option>
+                                <option value="Hoài Đức">Hoài Đức</option>
+                                <option value="Đại Mỗ">Đại Mỗ</option>
+                                <option value="Tây Mỗ">Tây Mỗ</option>
+                                <option value="Thanh Trì">Thanh Trì</option>
                             </select>
                         </div>
                         <div class="sm:col-span-2">
@@ -807,6 +811,10 @@
                                 <option value="Tây Hồ">Tây Hồ</option>
                                 <option value="Long Biên">Long Biên</option>
                                 <option value="Hoàn Kiếm">Hoàn Kiếm</option>
+                                <option value="Hoài Đức">Hoài Đức</option>
+                                <option value="Đại Mỗ">Đại Mỗ</option>
+                                <option value="Tây Mỗ">Tây Mỗ</option>
+                                <option value="Thanh Trì">Thanh Trì</option>
                             </select>
                         </div>
                         <div class="sm:col-span-8">
@@ -1194,7 +1202,11 @@ const DISTRICT_COORDS = {
     'Hà Đông': [20.9721, 105.7772],
     'Tây Hồ': [21.0652, 105.8235],
     'Long Biên': [21.0457, 105.8902],
-    'Hoàn Kiếm': [21.0288, 105.8522]
+    'Hoàn Kiếm': [21.0288, 105.8522],
+    'Hoài Đức': [21.0238, 105.7024],
+    'Đại Mỗ': [20.9922, 105.7533],
+    'Tây Mỗ': [21.0044, 105.7436],
+    'Thanh Trì': [20.9467, 105.8475]
 };
 
 const SAMPLE_IMGS = [
@@ -2454,7 +2466,8 @@ function setPickerPosition(lat, lng, zoom) {
 const DISTRICT_MAX_KM = {
     'Bắc Từ Liêm': 10, 'Nam Từ Liêm': 10, 'Hà Đông': 10, 'Long Biên': 10, 'Hoàng Mai': 10,
     'Tây Hồ': 7.5, 'Cầu Giấy': 6.5, 'Thanh Xuân': 6.5, 'Đống Đa': 6.5, 'Ba Đình': 6.5,
-    'Hai Bà Trưng': 6.5, 'Hoàn Kiếm': 5.5
+    'Hai Bà Trưng': 6.5, 'Hoàn Kiếm': 5.5,
+    'Hoài Đức': 12, 'Đại Mỗ': 8, 'Tây Mỗ': 8, 'Thanh Trì': 12
 };
 const GEO_STOP_WORDS = new Set([
     'so', 'nha', 'ngo', 'ngach', 'hem', 'kiet', 'duong', 'pho', 'phuong', 'quan',
