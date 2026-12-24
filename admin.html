@@ -2455,17 +2455,58 @@ function togglePickerMapFullscreen() {
         }
         pickerMapOverlay = document.createElement('div');
         pickerMapOverlay.className = 'fixed inset-0 z-[9999] bg-white flex flex-col';
+        const distVal = document.getElementById('fDistrict')?.value || '';
+        const privVal = document.getElementById('fPrivateAddress')?.value || '';
+        const nearVal = document.getElementById('fNearAddress')?.value || '';
+        const distOptions = document.getElementById('fDistrict')?.innerHTML || '';
         pickerMapOverlay.innerHTML = `
             <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 bg-white shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></span>
                     <span class="font-extrabold text-slate-900 text-sm sm:text-base">Ghim vị trí bản đồ</span>
                 </div>
-                <button type="button" onclick="togglePickerMapFullscreen()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-compress"></i><span>Xong</span>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="autoGeocodeAddress()" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-crosshairs"></i><span>Tự động ghim</span>
+                    </button>
+                    <button type="button" onclick="togglePickerMapFullscreen()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-compress"></i><span>Xong</span>
+                    </button>
+                </div>
+            </div>
+            <div class="px-4 py-2 border-b border-slate-200 bg-slate-50/80 shrink-0 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div class="sm:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Quận</label>
+                    <select id="fsDistrict" class="w-full px-2 py-1 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:outline-none focus:border-brand-600">${distOptions}</select>
+                </div>
+                <div class="sm:col-span-4">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Địa chỉ công khai *</label>
+                    <input type="text" id="fsPrivateAddress" class="w-full px-2 py-1 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:outline-none focus:border-brand-600" placeholder="VD: Ngõ 142 Nguyễn Đình Hoàn">
+                </div>
+                <div class="sm:col-span-5">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Địa chỉ gần để ghim map <span class="font-normal text-slate-400">(không hiện ở trang khách)</span></label>
+                    <input type="text" id="fsNearAddress" class="w-full px-2 py-1 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:outline-none focus:border-brand-600" placeholder="VD: Số 18 ngõ 142 Nguyễn Đình Hoàn, gần cầu T11...">
+                </div>
             </div>
         `;
+        const fsDist = pickerMapOverlay.querySelector('#fsDistrict');
+        const fsPriv = pickerMapOverlay.querySelector('#fsPrivateAddress');
+        const fsNear = pickerMapOverlay.querySelector('#fsNearAddress');
+        fsDist.value = distVal;
+        fsPriv.value = privVal;
+        fsNear.value = nearVal;
+        fsDist.addEventListener('change', () => {
+            document.getElementById('fDistrict').value = fsDist.value;
+            scheduleAutoGeocode();
+        });
+        fsPriv.addEventListener('input', () => {
+            document.getElementById('fPrivateAddress').value = fsPriv.value;
+            scheduleAutoGeocode();
+        });
+        fsNear.addEventListener('input', () => {
+            document.getElementById('fNearAddress').value = fsNear.value;
+            scheduleAutoGeocode();
+        });
         mapEl.classList.remove('w-full', 'h-36', 'rounded-xl', 'border', 'border-slate-300', 'z-10');
         mapEl.classList.add('flex-1', 'w-full', 'rounded-none');
         pickerMapOverlay.appendChild(mapEl);
