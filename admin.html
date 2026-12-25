@@ -3087,10 +3087,12 @@ function openRoomForm(id = null) {
 
     const modalEl = document.getElementById('roomFormModal');
     modalEl.classList.remove('hidden');
-    requestAnimationFrame(() => {
-        const scrollBody = modalEl.querySelector('.overflow-y-auto');
+    const scrollBody = modalEl.querySelector('.overflow-y-auto');
+    const scrollModalToTop = () => {
         if (scrollBody) scrollBody.scrollTop = 0;
-    });
+    };
+    scrollModalToTop();
+    requestAnimationFrame(scrollModalToTop);
     setTimeout(() => {
         const curLat = parseFloat(document.getElementById('fLat').value) || lat;
         const curLng = parseFloat(document.getElementById('fLng').value) || lng;
@@ -3113,6 +3115,7 @@ function openRoomForm(id = null) {
         }
         setPickerPosition(curLat, curLng, 15);
         pickerMap.invalidateSize();
+        scrollModalToTop();
     }, 150);
 }
 let pickerMapPlaceholder = null;
