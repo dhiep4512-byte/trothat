@@ -3213,9 +3213,9 @@ function openRoomForm(id = null) {
     const r = id ? rooms.find(x => x.id === id) : null;
     document.getElementById('roomFormTitle').textContent = r ? `Sửa phòng ${r.code}` : 'Đăng phòng mới';
     const submitBtn = document.getElementById('btnSaveRoomSubmit');
-    if (submitBtn) submitBtn.textContent = (r && r.pendingPublish) ? 'Lưu (Chờ đăng)' : 'Lưu phòng';
+    if (submitBtn) submitBtn.textContent = (r && r.pendingPublish) ? 'Lưu và đăng' : 'Lưu phòng';
     const savePublishBtn = document.getElementById('btnSaveAndPublishSubmit');
-    if (savePublishBtn) savePublishBtn.classList.toggle('hidden', !(r && r.pendingPublish));
+    if (savePublishBtn) savePublishBtn.classList.add('hidden');
     document.getElementById('fId').value = r ? r.id : '';
     document.getElementById('fCode').value = r ? r.code : '';
     document.getElementById('fTitle').value = r ? normalizeRoomTitle(r.title, r.district) : '';
@@ -4369,17 +4369,18 @@ function saveAndPublishFromForm() {
 
 async function saveRoomForm(e) {
     e.preventDefault();
-    const publishNow = saveAndPublishRequested;
+    const forcePublish = saveAndPublishRequested;
     saveAndPublishRequested = false;
     const id = document.getElementById('fId').value;
     const dist = document.getElementById('fDistrict').value;
     const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
-    const rawAvail = Number(document.getElementById('fAvail').value) || 0;
-    const avail = publishNow ? Math.max(1, rawAvail) : rawAvail;
     const isNew = !id;
     const targetId = id || ('r_' + Date.now());
     const existingIdx = rooms.findIndex(r => r.id === targetId);
     const wasPending = isNew ? isZaloImportDraft : Boolean(rooms[existingIdx]?.pendingPublish);
+    const publishNow = forcePublish || (!isNew && wasPending);
+    const rawAvail = Number(document.getElementById('fAvail').value) || 0;
+    const avail = publishNow ? Math.max(1, rawAvail) : rawAvail;
     const shouldBePending = publishNow ? false : wasPending;
     const payload = {
         code: document.getElementById('fCode').value.trim().toUpperCase(),
