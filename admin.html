@@ -1111,6 +1111,9 @@
                 <div class="flex items-center gap-2 ml-auto">
                     <button type="button" onclick="closeRoomForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50">Hủy</button>
                     <button id="btnSaveRoomSubmit" type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow">Lưu phòng</button>
+                    <button id="btnSaveAndPublishSubmit" type="button" onclick="saveAndPublishFromForm()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i><span>Lưu và đăng</span>
+                    </button>
                 </div>
             </div>
         </form>
@@ -3203,12 +3206,16 @@ function resetDemoData() {
 
 /* ===================== FORM ĐĂNG / SỬA PHÒNG & BẢN ĐỒ GHIM ===================== */
 let isZaloImportDraft = false;
+let saveAndPublishRequested = false;
 function openRoomForm(id = null) {
     isZaloImportDraft = false;
+    saveAndPublishRequested = false;
     const r = id ? rooms.find(x => x.id === id) : null;
     document.getElementById('roomFormTitle').textContent = r ? `Sửa phòng ${r.code}` : 'Đăng phòng mới';
     const submitBtn = document.getElementById('btnSaveRoomSubmit');
     if (submitBtn) submitBtn.textContent = (r && r.pendingPublish) ? 'Lưu (Chờ đăng)' : 'Lưu phòng';
+    const savePublishBtn = document.getElementById('btnSaveAndPublishSubmit');
+    if (savePublishBtn) savePublishBtn.classList.toggle('hidden', !(r && r.pendingPublish));
     document.getElementById('fId').value = r ? r.id : '';
     document.getElementById('fCode').value = r ? r.code : '';
     document.getElementById('fTitle').value = r ? normalizeRoomTitle(r.title, r.district) : '';
@@ -4352,16 +4359,28 @@ function closeAdminLightbox() {
     document.getElementById('adminImageLightbox').classList.add('hidden');
 }
 
+function saveAndPublishFromForm() {
+    const form = document.querySelector('#roomFormModal form');
+    if (form && !form.reportValidity()) return;
+    saveAndPublishRequested = true;
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else saveRoomForm({ preventDefault() {} });
+}
+
 async function saveRoomForm(e) {
     e.preventDefault();
+    const publishNow = saveAndPublishRequested;
+    saveAndPublishRequested = false;
     const id = document.getElementById('fId').value;
     const dist = document.getElementById('fDistrict').value;
     const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
-    const avail = Number(document.getElementById('fAvail').value) || 0;
+    const rawAvail = Number(document.getElementById('fAvail').value) || 0;
+    const avail = publishNow ? Math.max(1, rawAvail) : rawAvail;
     const isNew = !id;
     const targetId = id || ('r_' + Date.now());
     const existingIdx = rooms.findIndex(r => r.id === targetId);
-    const shouldBePending = isNew ? isZaloImportDraft : Boolean(rooms[existingIdx]?.pendingPublish);
+    const wasPending = isNew ? isZaloImportDraft : Boolean(rooms[existingIdx]?.pendingPublish);
+    const shouldBePending = publishNow ? false : wasPending;
     const payload = {
         code: document.getElementById('fCode').value.trim().toUpperCase(),
         title: normalizeRoomTitle(document.getElementById('fTitle').value.trim(), dist),
@@ -4397,17 +4416,20 @@ async function saveRoomForm(e) {
     };
 
     const btn = document.getElementById('btnSaveRoomSubmit');
-    btn.disabled = true;
+    const savePublishBtn = document.getElementById('btnSaveAndPublishSubmit');
+    if (btn) btn.disabled = true;
+    if (savePublishBtn) savePublishBtn.disabled = true;
 
     try {
+        const now = Date.now();
         const fullRoom = isNew
-            ? { id: targetId, ...payload, views: 0, todayViews: 0, todayKey: todayKey(), contacts: 0, createdAt: Date.now() }
-            : { ...rooms[existingIdx], ...payload };
+            ? { id: targetId, ...payload, views: 0, todayViews: 0, todayKey: todayKey(), contacts: 0, createdAt: now }
+            : { ...rooms[existingIdx], ...payload, ...(publishNow ? { createdAt: now } : {}) };
 
         if (isLiveMode && supabaseClient) {
             const { error } = isNew
                 ? await supabaseClient.from('rooms_public').insert(toDbPublic(fullRoom, true))
-                : await supabaseClient.from('rooms_public').update(toDbPublic(fullRoom, false)).eq('id', targetId);
+                : await supabaseClient.from('rooms_public').update(toDbPublic(fullRoom, publishNow)).eq('id', targetId);
             if (error) {
                 showToast(error.code === '23505' ? `Mã phòng ${payload.code} đã tồn tại!` : ('Lỗi lưu phòng: ' + error.message), 'error');
                 return;
@@ -4425,6 +4447,10 @@ async function saveRoomForm(e) {
         if (isNew && shouldBePending) {
             setAdminCheckFilter('pending');
             showToast(`Đã lưu phòng ${payload.code} vào mục Chờ đăng! Bấm "Đăng" để hiện ở trang khách.`);
+        } else if (publishNow) {
+            renderAdminRooms();
+            showToast(`Đã lưu và đăng phòng ${payload.code} lên trang khách!`);
+            notifyVisitorsNewRooms([fullRoom]);
         } else {
             renderAdminRooms();
             showToast(isNew ? `Đã đăng phòng mới ${payload.code}!` : `Đã cập nhật phòng ${payload.code}!`);
@@ -4433,7 +4459,8 @@ async function saveRoomForm(e) {
             }
         }
     } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
+        if (savePublishBtn) savePublishBtn.disabled = false;
     }
 }
 
@@ -4613,6 +4640,8 @@ function parseZaloTextToForm() {
     document.getElementById('roomFormTitle').textContent = 'Dán tin Zalo (Lưu vào Chờ đăng)';
     const submitBtn = document.getElementById('btnSaveRoomSubmit');
     if (submitBtn) submitBtn.textContent = 'Lưu vào Chờ đăng';
+    const savePublishBtn = document.getElementById('btnSaveAndPublishSubmit');
+    if (savePublishBtn) savePublishBtn.classList.remove('hidden');
     const notifyWrap = document.getElementById('fNotifyVisitorsWrap');
     const notifyCb = document.getElementById('fNotifyVisitors');
     if (notifyWrap) notifyWrap.classList.add('hidden');
