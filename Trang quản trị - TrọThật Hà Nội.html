@@ -3025,7 +3025,17 @@ function openRoomForm(id = null) {
     document.getElementById('fLat').value = Number(lat).toFixed(6);
     document.getElementById('fLng').value = Number(lng).toFixed(6);
 
-    document.getElementById('roomFormModal').classList.remove('hidden');
+    const modalEl = document.getElementById('roomFormModal');
+    modalEl.classList.remove('hidden');
+    requestAnimationFrame(() => {
+        const scrollBody = modalEl.querySelector('.overflow-y-auto');
+        if (r) {
+            const imgSection = document.getElementById('formImagesSection');
+            if (imgSection) imgSection.scrollIntoView({ block: 'start', behavior: 'instant' });
+        } else if (scrollBody) {
+            scrollBody.scrollTop = 0;
+        }
+    });
     setTimeout(() => {
         const curLat = parseFloat(document.getElementById('fLat').value) || lat;
         const curLng = parseFloat(document.getElementById('fLng').value) || lng;
