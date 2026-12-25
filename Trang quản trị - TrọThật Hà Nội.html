@@ -4671,10 +4671,55 @@ function normalizeSheetRoomType(raw) {
     return 'Studio';
 }
 
-function matchDistrictName(raw) {
-    const clean = String(raw || '').trim().toLowerCase().replace(/^(quận|huyện|q\.|h\.)\s*/i, '');
-    if (!clean) return 'Cầu Giấy';
-    return Object.keys(DISTRICT_COORDS).find(d => d.toLowerCase() === clean || clean.includes(d.toLowerCase())) || 'Cầu Giấy';
+const DISTRICT_ALIAS_MAP = {
+    'btl': 'Bắc Từ Liêm', 'bac tu liem': 'Bắc Từ Liêm',
+    'ntl': 'Nam Từ Liêm', 'nam tu liem': 'Nam Từ Liêm',
+    'cg': 'Cầu Giấy', 'cau giay': 'Cầu Giấy',
+    'tx': 'Thanh Xuân', 'thanh xuan': 'Thanh Xuân',
+    'dd': 'Đống Đa', 'dong da': 'Đống Đa',
+    'bd': 'Ba Đình', 'ba dinh': 'Ba Đình',
+    'hbt': 'Hai Bà Trưng', 'hai ba trung': 'Hai Bà Trưng',
+    'hm': 'Hoàng Mai', 'hoang mai': 'Hoàng Mai',
+    'hd': 'Hà Đông', 'ha dong': 'Hà Đông',
+    'th': 'Tây Hồ', 'tay ho': 'Tây Hồ',
+    'lb': 'Long Biên', 'long bien': 'Long Biên',
+    'hk': 'Hoàn Kiếm', 'hoan kiem': 'Hoàn Kiếm',
+    'hoai duc': 'Hoài Đức', 'dai mo': 'Đại Mỗ', 'tay mo': 'Tây Mỗ', 'thanh tri': 'Thanh Trì'
+};
+const DISTRICT_STREET_HINTS = [
+    ['Ba Đình', ['hoang hoa tham', 'doi can', 'kim ma', 'lieu giai', 'van cao', 'ngoc ha', 'doi nhan', 'giang vo', 'thanh cong', 'ngoc khanh', 'phan dinh phung', 'quan thanh', 'vinh phuc', 'doc ngu', 'nguyen thai hoc', 'dao tan', 'linh lang', 'phan ke binh', 'tran huy lieu', 'nui truc', 'lac chinh', 'pho duc chinh', 'buoi']],
+    ['Tây Hồ', ['thuy khue', 'lac long quan', 'au co', 'xuan la', 'xuan dieu', 'quang an', 'tu hoa', 'trich sai', 'vo chi cong', 'nguyen hoang ton', 'an duong vuong', 'phu thuong', 'nhat tan', 'tu lien']],
+    ['Cầu Giấy', ['xuan thuy', 'cau giay', 'tran thai tong', 'duy tan', 'dich vong', 'trung kinh', 'yen hoa', 'nguyen khang', 'nguyen ngoc vu', 'hoang quoc viet', 'nghia tan', 'to hieu', 'chua ha', 'tran dang ninh', 'nguyen phong sac', 'duong quang ham', 'quan hoa', 'mai dich', 'trung hoa', 'nguyen chanh', 'mac thai to', 'mac thai tong', 'vu pham ham', 'tran duy hung', 'hoang dao thuy', 'nguyen thi dinh']],
+    ['Đống Đa', ['lang ha', 'thai ha', 'chua boc', 'tay son', 'nguyen luong bang', 'ton duc thang', 'xa dan', 'kham thien', 'o cho dua', 'hoang cau', 'hao nam', 'cat linh', 'de la thanh', 'chua lang', 'huynh thuc khang', 'nguyen hong', 'thai thinh', 'yen lang', 'vu ngoc phan', 'trung liet', 'khuong thuong', 'ton that tung', 'phuong mai', 'luong dinh cua', 'pham ngoc thach', 'dang van ngu', 'nam dong']],
+    ['Thanh Xuân', ['nguyen trai', 'khuong trung', 'khuong dinh', 'khuong mai', 'ha dinh', 'thanh xuan', 'le van luong', 'nhan chinh', 'khuat duy tien', 'nguyen xien', 'vu trong phung', 'nguy nhu kon tum', 'hoang van thai', 'vuong thua vu', 'cu loc', 'giap nhat', 'chinh kinh', 'bui xuong trach', 'kim giang']],
+    ['Hai Bà Trưng', ['bach mai', 'minh khai', 'dai la', 'truong dinh', 'pho hue', 'ba trieu', 'tran khat chan', 'lo duc', 'kim nguu', 'thanh nhan', 'lac trung', 'vinh tuy', 'bach dang', 'le thanh nghi', 'ta quang buu', 'dai co viet', 'nguyen khoai']],
+    ['Hoàn Kiếm', ['hang bai', 'hang bong', 'hang gai', 'hang dao', 'trang tien', 'ly thuong kiet', 'hai ba trung', 'tran hung dao', 'phan chu trinh', 'ngo quyen', 'chuong duong', 'phuc tan']],
+    ['Hoàng Mai', ['linh nam', 'tam trinh', 'tan mai', 'giai phong', 'ngoc hoi', 'dinh cong', 'dai tu', 'linh dam', 'bang liet', 'giap bat', 'thinh liet', 'yen so', 'gamuda', 'hoang liet', 'kim dong', 'vinh hung', 'duong van be']],
+    ['Long Biên', ['nguyen van cu', 'ngoc lam', 'bo de', 'co linh', 'sai dong', 'viet hung', 'duc giang', 'ngoc thuy', 'thach ban', 'cu khoi', 'gia thuy', 'ngo gia tu']],
+    ['Hà Đông', ['quang trung', 'tran phu', 'to huu', 'le trong tan', 'van quan', 'mo lao', 'van khe', 'duong noi', 'kien hung', 'xa la', 'yen nghia', 'phu luong', 'van phuc', 'nguyen khuyen', 'phung hung']],
+    ['Nam Từ Liêm', ['my dinh', 'me tri', 'phu do', 'le duc tho', 'ham nghi', 'nguyen co thach', 'nguyen hoang', 'ton that thuyet', 'tran binh', 'xuan phuong', 'trung van', 'cau dien', 'ho tung mau', 'le quang dao', 'chau van liem', 'do duc duc']],
+    ['Bắc Từ Liêm', ['co nhue', 'duc thang', 'dong ngac', 'xuan dinh', 'phu dien', 'kieu mai', 'tay tuu', 'thuong cat', 'lien mac', 'tan xuan', 'pham van dong', 'hoang tang bi']],
+    ['Đại Mỗ', ['dai mo', 'ngoc truc', 'louis city']],
+    ['Tây Mỗ', ['tay mo', 'smart city', 'vinhomes smart city']],
+    ['Thanh Trì', ['tu hiep', 'van dien', 'ta thanh oai', 'huu hoa', 'vinh quynh', 'ngu hiep', 'dai thanh', 'trieu khuc', 'tan trieu']],
+    ['Hoài Đức', ['an khanh', 'kim chung', 'di trach', 'van canh', 'lai yen', 'song phuong', 'tram troi']]
+];
+function matchDistrictName(raw, fallbackAddr = '') {
+    const districtKeys = Object.keys(DISTRICT_COORDS);
+    const findByText = (text) => {
+        const norm = normalizeViGeo(String(text || '').replace(/^(quận|huyện|q\.|h\.)\s*/i, ''));
+        if (!norm) return '';
+        if (DISTRICT_ALIAS_MAP[norm]) return DISTRICT_ALIAS_MAP[norm];
+        const exact = districtKeys.find(d => normalizeViGeo(d) === norm);
+        if (exact) return exact;
+        const included = districtKeys.find(d => new RegExp(`(?:^| )${normalizeViGeo(d)}(?:$| )`).test(norm));
+        if (included) return included;
+        for (const [dist, hints] of DISTRICT_STREET_HINTS) {
+            if (hints.some(h => new RegExp(`(?:^| )${h}(?:$| )`).test(norm))) return dist;
+        }
+        return '';
+    };
+    return findByText(raw) || findByText(fallbackAddr) || 'Cầu Giấy';
 }
 
 function extractDriveLinks(raw) {
@@ -4730,7 +4775,7 @@ async function importSheetRows() {
                 checkedAt = parseSheetDateTs(cols[1]);
                 const ngo = (cols[2] || '').trim();
                 const addrText = (cols[3] || '').trim();
-                dist = matchDistrictName(cols[4]);
+                dist = matchDistrictName(cols[4], `${ngo} ${addrText}`);
                 roomType = normalizeSheetRoomType(cols[5]);
                 price = parseSheetPrice(cols[6]);
                 area = parseInt(String(cols[7] || '').replace(/[^\d]/g, '')) || 25;
@@ -4773,7 +4818,7 @@ async function importSheetRows() {
             } else {
                 // Giữ tương thích bảng 9 cột cũ
                 code = col0Up;
-                dist = matchDistrictName(cols[2]);
+                dist = matchDistrictName(cols[2], `${cols[1] || ''} ${cols[3] || ''}`);
                 title = normalizeRoomTitle((cols[1] || `Phòng ${code}`).trim(), dist);
                 publicAddress = stripAdminAreaFromPublicAddress(cols[3] || '') || `Khu vực ${dist}`;
                 privateAddress = (cols[3] || publicAddress).trim();
