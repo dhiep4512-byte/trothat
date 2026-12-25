@@ -314,6 +314,7 @@
                 <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="setAdminCheckFilter('all')" id="chkFilter_all" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white">Tất cả (<span id="cntChkAll">0</span>)</button>
+                        <button onclick="setAdminCheckFilter('pending')" id="chkFilter_pending" class="px-3 py-1.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">⏳ Chờ đăng (<span id="cntChkPending">0</span>)</button>
                         <button onclick="setAdminCheckFilter('fresh')" id="chkFilter_fresh" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Mới check ≤3 ngày (<span id="cntChkFresh">0</span>)</button>
                         <button onclick="setAdminCheckFilter('warn')" id="chkFilter_warn" class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">🟡 Cần hỏi lại 4-9 ngày (<span id="cntChkWarn">0</span>)</button>
                         <button onclick="setAdminCheckFilter('overdue')" id="chkFilter_overdue" class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">🔴 Quá hạn ≥10 ngày (<span id="cntChkOverdue">0</span>)</button>
@@ -346,6 +347,7 @@
                         <div class="sm:col-span-2">
                             <select id="adminStatusFilter" onchange="clearAdminSelection(); adminPage=1; renderAdminRooms()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none">
                                 <option value="">Mọi trạng thái</option>
+                                <option value="pending">Chờ đăng</option>
                                 <option value="active">Còn phòng</option>
                                 <option value="hidden">Hết phòng</option>
                             </select>
@@ -360,7 +362,8 @@
                     <div id="bulkActionBar" class="hidden flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-xs">
                         <span class="font-bold text-brand-800">Đã chọn <span id="selectedCount">0</span> phòng</span>
                         <div class="flex flex-wrap gap-1.5">
-                            <button onclick="bulkMarkChecked()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">✓ Đánh dấu đã check</button>
+                            <button onclick="bulkPublishRooms()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">🚀 Đăng lên trang khách</button>
+                            <button onclick="bulkMarkChecked()" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white font-bold hover:bg-teal-700">✓ Đánh dấu đã check</button>
                             <button onclick="bulkSetStatus(true)" class="px-2.5 py-1.5 rounded-lg bg-brand-600 text-white font-bold hover:bg-brand-700">Bật Còn phòng</button>
                             <button onclick="bulkSetStatus(false)" class="px-2.5 py-1.5 rounded-lg bg-slate-600 text-white font-bold hover:bg-slate-700">Chuyển Hết phòng</button>
                             <button onclick="bulkDeleteRooms()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-700">Xóa</button>
@@ -1857,6 +1860,9 @@ function openClientPage() {
 /* Chuyển đổi dòng Supabase sang cấu trúc object thống nhất (kết hợp bảng room_stats riêng tư) */
 function fromDbRoom(pub, priv, stat) {
     const s = stat || pub || {};
+    const rawFees = (pub.fees && typeof pub.fees === 'object') ? { ...pub.fees } : {};
+    const pendingPublish = !!rawFees.__pending && !pub.active;
+    delete rawFees.__pending;
     return {
         id: pub.id, code: pub.code, title: normalizeRoomTitle(pub.title, pub.district), district: pub.district,
         publicAddress: stripAdminAreaFromPublicAddress(pub.public_address || ''),
@@ -1865,9 +1871,10 @@ function fromDbRoom(pub, priv, stat) {
         commission: priv ? (priv.commission || '') : '',
         price: Number(pub.price) || 0, area: Number(pub.area) || 25,
         type: pub.type || 'Studio', availableCount: Number(pub.available_count) || 0,
-        active: !!pub.active, lat: Number(pub.lat) || 21.0285, lng: Number(pub.lng) || 105.8150,
+        active: pendingPublish ? false : !!pub.active, pendingPublish,
+        lat: Number(pub.lat) || 21.0285, lng: Number(pub.lng) || 105.8150,
         images: Array.isArray(pub.images) ? pub.images : [],
-        videoUrl: pub.video_url || '', fees: pub.fees || {},
+        videoUrl: pub.video_url || '', fees: rawFees,
         elevator: !!pub.elevator, balcony: !!pub.balcony, noOwner: !!pub.no_owner,
         pet: !!pub.pet, ev: !!pub.ev,
         furniture: pub.furniture || '', desc: pub.description || '',
@@ -1879,14 +1886,17 @@ function fromDbRoom(pub, priv, stat) {
     };
 }
 function toDbPublic(r, includeCreatedAt = false) {
+    const dbFees = (r.fees && typeof r.fees === 'object') ? { ...r.fees } : {};
+    if (r.pendingPublish) dbFees.__pending = true;
+    else delete dbFees.__pending;
     const row = {
         id: r.id, code: r.code, title: r.title, district: r.district,
         public_address: r.publicAddress, price: Number(r.price) || 0,
         area: Number(r.area) || 25, type: r.type || 'Studio',
-        available_count: Number(r.availableCount) || 0, active: !!r.active,
+        available_count: Number(r.availableCount) || 0, active: r.pendingPublish ? false : !!r.active,
         lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150,
         images: Array.isArray(r.images) ? r.images : [], video_url: sanitizeUrl(r.videoUrl || '', false),
-        fees: r.fees || {}, elevator: !!r.elevator, balcony: !!r.balcony,
+        fees: dbFees, elevator: !!r.elevator, balcony: !!r.balcony,
         no_owner: !!r.noOwner, pet: !!r.pet, ev: !!r.ev,
         furniture: r.furniture || '', description: r.desc || '',
         last_checked_at: new Date(r.lastCheckedAt || Date.now()).toISOString()
@@ -2668,8 +2678,9 @@ function setAdminCheckFilter(mode) {
     adminCheckFilter = mode;
     adminPage = 1;
     clearAdminSelection();
-    ['all', 'fresh', 'warn', 'overdue'].forEach(m => {
+    ['all', 'pending', 'fresh', 'warn', 'overdue'].forEach(m => {
         const el = document.getElementById('chkFilter_' + m);
+        if (!el) return;
         el.classList.toggle('ring-2', m === mode);
         el.classList.toggle('ring-offset-1', m === mode);
         el.classList.toggle('ring-slate-900', m === mode);
@@ -2683,12 +2694,15 @@ function debouncedRenderAdminRooms() {
 
 function renderAdminRooms() {
     updateAdminHeaderBadges();
-    let cFresh = 0, cWarn = 0, cOver = 0;
+    let cFresh = 0, cWarn = 0, cOver = 0, cPending = 0;
     rooms.forEach(r => {
+        if (r.pendingPublish) { cPending++; return; }
         const d = daysSinceCheck(r.lastCheckedAt);
         if (d <= 3) cFresh++; else if (d <= 9) cWarn++; else cOver++;
     });
     document.getElementById('cntChkAll').textContent = rooms.length;
+    const cntPendingEl = document.getElementById('cntChkPending');
+    if (cntPendingEl) cntPendingEl.textContent = cPending;
     document.getElementById('cntChkFresh').textContent = cFresh;
     document.getElementById('cntChkWarn').textContent = cWarn;
     document.getElementById('cntChkOverdue').textContent = cOver;
@@ -2699,12 +2713,14 @@ function renderAdminRooms() {
 
     const filtered = rooms.filter(r => {
         if (dist && r.district !== dist) return false;
-        if (status === 'active' && !r.active) return false;
-        if (status === 'hidden' && r.active) return false;
+        if (status === 'pending' && !r.pendingPublish) return false;
+        if (status === 'active' && (!r.active || r.pendingPublish)) return false;
+        if (status === 'hidden' && (r.active || r.pendingPublish)) return false;
         const d = daysSinceCheck(r.lastCheckedAt);
-        if (adminCheckFilter === 'fresh' && d > 3) return false;
-        if (adminCheckFilter === 'warn' && (d < 4 || d > 9)) return false;
-        if (adminCheckFilter === 'overdue' && d < 10) return false;
+        if (adminCheckFilter === 'pending' && !r.pendingPublish) return false;
+        if (adminCheckFilter === 'fresh' && (r.pendingPublish || d > 3)) return false;
+        if (adminCheckFilter === 'warn' && (r.pendingPublish || d < 4 || d > 9)) return false;
+        if (adminCheckFilter === 'overdue' && (r.pendingPublish || d < 10)) return false;
         if (q) {
             const hay = `${r.code} ${r.title} ${r.publicAddress} ${r.privateAddress || ''} ${r.ownerPhone || ''} ${r.district}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -2721,14 +2737,19 @@ function renderAdminRooms() {
     tbody.innerHTML = items.length ? items.map(r => {
         const imgSrc = optimizeThumbUrl((r.images && r.images[0]) ? r.images[0] : window.FALLBACK_ROOM_IMG);
         const sid = safeAttrId(r.id);
+        const isPending = !!r.pendingPublish;
         const d = daysSinceCheck(r.lastCheckedAt);
-        const isOverdue = d >= 10;
-        const chkBadge = d <= 3
-            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">🟢 ${d === 0 ? 'Hôm nay' : d + ' ngày'}</span>`
-            : d <= 9
-                ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">🟡 ${d} ngày</span>`
-                : `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">🔴 Quá hạn ${d} ngày</span>`;
-        const rowClass = isOverdue ? 'bg-rose-50/70 border-l-4 border-l-rose-600' : 'hover:bg-slate-50';
+        const isOverdue = !isPending && d >= 10;
+        const chkBadge = isPending
+            ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">⏳ Chờ đăng</span>`
+            : d <= 3
+                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">🟢 ${d === 0 ? 'Hôm nay' : d + ' ngày'}</span>`
+                : d <= 9
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">🟡 ${d} ngày</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">🔴 Quá hạn ${d} ngày</span>`;
+        const rowClass = isPending
+            ? 'bg-orange-50/70 border-l-4 border-l-orange-500'
+            : (isOverdue ? 'bg-rose-50/70 border-l-4 border-l-rose-600' : 'hover:bg-slate-50');
         const checked = selectedAdminIds.has(r.id) ? 'checked' : '';
         return `
         <tr class="${rowClass}">
@@ -2777,12 +2798,19 @@ function renderAdminRooms() {
                 </div>
             </td>
             <td class="p-3 text-center">
+                ${isPending ? `
+                <div class="flex flex-col items-center gap-1">
+                    <button onclick="publishRoom('${sid}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                        <i class="fa-solid fa-paper-plane mr-1"></i>Đăng
+                    </button>
+                    <span class="text-[10px] font-bold text-orange-700">Chờ đăng</span>
+                </div>` : `
                 <div class="flex flex-col items-center gap-1">
                     <div onclick="toggleRoomActive('${sid}')" class="toggle-switch ${r.active ? 'on' : 'off'}" title="Chuyển Còn phòng / Hết phòng">
                         <span class="knob"></span>
                     </div>
                     <span class="text-[10px] font-bold ${r.active ? 'text-brand-700' : 'text-slate-400'}">${r.active ? 'Còn phòng' : 'Hết phòng'}</span>
-                </div>
+                </div>`}
             </td>
             <td class="p-3 text-right whitespace-nowrap">
                 <div class="inline-flex gap-1">
@@ -2800,10 +2828,11 @@ function renderAdminRooms() {
     mob.innerHTML = items.map(r => {
         const imgSrc = optimizeThumbUrl((r.images && r.images[0]) ? r.images[0] : window.FALLBACK_ROOM_IMG);
         const sid = safeAttrId(r.id);
+        const isPending = !!r.pendingPublish;
         const d = daysSinceCheck(r.lastCheckedAt);
-        const isOverdue = d >= 10;
+        const isOverdue = !isPending && d >= 10;
         return `
-        <div class="bg-white rounded-2xl border ${isOverdue ? 'border-rose-400 border-l-4 border-l-rose-600 bg-rose-50/40' : 'border-slate-200'} p-3.5 shadow-sm space-y-2.5">
+        <div class="bg-white rounded-2xl border ${isPending ? 'border-orange-400 border-l-4 border-l-orange-500 bg-orange-50/40' : (isOverdue ? 'border-rose-400 border-l-4 border-l-rose-600 bg-rose-50/40' : 'border-slate-200')} p-3.5 shadow-sm space-y-2.5">
             <div class="flex gap-3">
                 <button type="button" onclick="openImageManagerForRoom('${sid}')" title="Xem tất cả ảnh toàn màn hình"
                     class="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-slate-200">
@@ -2813,10 +2842,12 @@ function renderAdminRooms() {
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2">
                         <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-700 font-extrabold text-xs">${escapeHtml(r.code)}</span>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[11px] font-bold ${r.active ? 'text-brand-700' : 'text-slate-400'}">${r.active ? 'Còn phòng' : 'Hết phòng'}</span>
-                            <div onclick="toggleRoomActive('${sid}')" class="toggle-switch ${r.active ? 'on' : 'off'}"><span class="knob"></span></div>
-                        </div>
+                        ${isPending
+                            ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">⏳ Chờ đăng</span>`
+                            : `<div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-bold ${r.active ? 'text-brand-700' : 'text-slate-400'}">${r.active ? 'Còn phòng' : 'Hết phòng'}</span>
+                                <div onclick="toggleRoomActive('${sid}')" class="toggle-switch ${r.active ? 'on' : 'off'}"><span class="knob"></span></div>
+                            </div>`}
                     </div>
                     <div class="font-bold text-slate-900 text-sm truncate mt-1">${escapeHtml(r.title)}</div>
                     <div class="text-xs text-slate-500 truncate">${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div>
@@ -2829,9 +2860,10 @@ function renderAdminRooms() {
                     <span class="font-bold">${r.availableCount || 0} trống</span>
                     <button onclick="adjustAvail('${sid}', 1)" class="w-6 h-6 rounded bg-slate-100 font-bold">+</button>
                 </div>
-                ${isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 Quá hạn ${d} ngày</span>` : `<span class="text-slate-500">👁 ${r.views || 0} thật (${getDisplayedRoomViews(r)} hiển thị)</span>`}
+                ${isPending ? `<span class="text-[11px] font-bold text-orange-700">Chưa hiện trang khách</span>` : (isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 Quá hạn ${d} ngày</span>` : `<span class="text-slate-500">👁 ${r.views || 0} thật (${getDisplayedRoomViews(r)} hiển thị)</span>`)}
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
+                ${isPending ? `<button onclick="publishRoom('${sid}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">🚀 Đăng</button>` : ''}
                 ${isOverdue ? `<button onclick="repostRoom('${sid}')" class="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">↻ Đăng lại</button>` : ''}
                 <button onclick="markRoomChecked('${sid}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ Check</button>
                 <button onclick="zaloCheckOwner('${sid}')" class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Zalo chủ</button>
@@ -2910,6 +2942,71 @@ function bulkDeleteRooms() {
     });
 }
 
+async function publishRoom(id) {
+    const r = rooms.find(x => x.id === id);
+    if (!r) return;
+    const now = Date.now();
+    const isoNow = new Date(now).toISOString();
+    const nextAvail = Math.max(1, Number(r.availableCount) || 1);
+    const nextFees = (r.fees && typeof r.fees === 'object') ? { ...r.fees } : {};
+    delete nextFees.__pending;
+    if (isLiveMode && supabaseClient) {
+        const { error } = await supabaseClient.from('rooms_public').update({
+            active: true,
+            available_count: nextAvail,
+            fees: nextFees,
+            last_checked_at: isoNow,
+            created_at: isoNow
+        }).eq('id', id);
+        if (error) return showToast('Lỗi đăng phòng: ' + error.message, 'error');
+    }
+    r.pendingPublish = false;
+    r.active = true;
+    r.availableCount = nextAvail;
+    r.fees = nextFees;
+    r.lastCheckedAt = now;
+    r.createdAt = now;
+    if (!isLiveMode) saveToStorage(STORAGE_KEYS.rooms, rooms);
+    renderAdminRooms();
+    notifyVisitorsNewRooms([r]);
+    showToast(`Đã đăng phòng ${r.code} lên trang khách và gửi thông báo!`);
+}
+async function bulkPublishRooms() {
+    const targetRooms = rooms.filter(r => selectedAdminIds.has(r.id));
+    if (!targetRooms.length) return;
+    const now = Date.now();
+    const isoNow = new Date(now).toISOString();
+    if (isLiveMode && supabaseClient) {
+        for (const r of targetRooms) {
+            const nextAvail = Math.max(1, Number(r.availableCount) || 1);
+            const nextFees = (r.fees && typeof r.fees === 'object') ? { ...r.fees } : {};
+            delete nextFees.__pending;
+            const { error } = await supabaseClient.from('rooms_public').update({
+                active: true,
+                available_count: nextAvail,
+                fees: nextFees,
+                last_checked_at: isoNow,
+                created_at: isoNow
+            }).eq('id', r.id);
+            if (error) return showToast(`Lỗi đăng phòng ${r.code}: ` + error.message, 'error');
+        }
+    }
+    targetRooms.forEach(r => {
+        r.pendingPublish = false;
+        r.active = true;
+        r.availableCount = Math.max(1, Number(r.availableCount) || 1);
+        if (r.fees && typeof r.fees === 'object') delete r.fees.__pending;
+        r.lastCheckedAt = now;
+        r.createdAt = now;
+    });
+    if (!isLiveMode) saveToStorage(STORAGE_KEYS.rooms, rooms);
+    selectedAdminIds.clear();
+    const selectAllCb = document.getElementById('selectAllCheckbox');
+    if (selectAllCb) selectAllCb.checked = false;
+    renderAdminRooms();
+    notifyVisitorsNewRooms(targetRooms);
+    showToast(`Đã đăng ${targetRooms.length} phòng lên trang khách và gửi thông báo!`);
+}
 async function toggleRoomActive(id) {
     const r = rooms.find(x => x.id === id);
     if (!r) return;
@@ -2929,7 +3026,7 @@ async function adjustAvail(id, delta) {
     const r = rooms.find(x => x.id === id);
     if (!r) return;
     const nextAvail = Math.max(0, (Number(r.availableCount) || 0) + delta);
-    const nextActive = nextAvail > 0;
+    const nextActive = r.pendingPublish ? false : (nextAvail > 0);
     if (isLiveMode && supabaseClient) {
         const { error } = await supabaseClient.from('rooms_public').update({ available_count: nextAvail, active: nextActive }).eq('id', id);
         if (error) return showToast('Lỗi cập nhật số phòng: ' + error.message, 'error');
@@ -3080,9 +3177,13 @@ function resetDemoData() {
 }
 
 /* ===================== FORM ĐĂNG / SỬA PHÒNG & BẢN ĐỒ GHIM ===================== */
+let isZaloImportDraft = false;
 function openRoomForm(id = null) {
+    isZaloImportDraft = false;
     const r = id ? rooms.find(x => x.id === id) : null;
     document.getElementById('roomFormTitle').textContent = r ? `Sửa phòng ${r.code}` : 'Đăng phòng mới';
+    const submitBtn = document.getElementById('btnSaveRoomSubmit');
+    if (submitBtn) submitBtn.textContent = (r && r.pendingPublish) ? 'Lưu (Chờ đăng)' : 'Lưu phòng';
     document.getElementById('fId').value = r ? r.id : '';
     document.getElementById('fCode').value = r ? r.code : '';
     document.getElementById('fTitle').value = r ? normalizeRoomTitle(r.title, r.district) : '';
@@ -4143,6 +4244,10 @@ async function saveRoomForm(e) {
     const dist = document.getElementById('fDistrict').value;
     const [dLat, dLng] = DISTRICT_COORDS[dist] || [21.0285, 105.8150];
     const avail = Number(document.getElementById('fAvail').value) || 0;
+    const isNew = !id;
+    const targetId = id || ('r_' + Date.now());
+    const existingIdx = rooms.findIndex(r => r.id === targetId);
+    const shouldBePending = isNew ? isZaloImportDraft : Boolean(rooms[existingIdx]?.pendingPublish);
     const payload = {
         code: document.getElementById('fCode').value.trim().toUpperCase(),
         title: normalizeRoomTitle(document.getElementById('fTitle').value.trim(), dist),
@@ -4150,7 +4255,8 @@ async function saveRoomForm(e) {
         area: Number(document.getElementById('fArea').value) || 25,
         type: document.getElementById('fType').value,
         availableCount: avail,
-        active: avail > 0,
+        active: shouldBePending ? false : (avail > 0),
+        pendingPublish: shouldBePending,
         district: dist,
         publicAddress: stripAdminAreaFromPublicAddress(document.getElementById('fPublicAddress').value.trim()),
         privateAddress: document.getElementById('fPrivateAddress').value.trim(),
@@ -4180,9 +4286,6 @@ async function saveRoomForm(e) {
     btn.disabled = true;
 
     try {
-        const isNew = !id;
-        const targetId = id || ('r_' + Date.now());
-        const existingIdx = rooms.findIndex(r => r.id === targetId);
         const fullRoom = isNew
             ? { id: targetId, ...payload, views: 0, todayViews: 0, todayKey: todayKey(), contacts: 0, createdAt: Date.now() }
             : { ...rooms[existingIdx], ...payload };
@@ -4203,11 +4306,17 @@ async function saveRoomForm(e) {
         else if (existingIdx >= 0) rooms[existingIdx] = fullRoom;
 
         if (!isLiveMode) saveToStorage(STORAGE_KEYS.rooms, rooms);
+        isZaloImportDraft = false;
         closeRoomForm();
-        renderAdminRooms();
-        showToast(isNew ? `Đã đăng phòng mới ${payload.code}!` : `Đã cập nhật phòng ${payload.code}!`);
-        if (isNew && fullRoom.active && document.getElementById('fNotifyVisitors')?.checked) {
-            notifyVisitorsNewRooms([fullRoom]);
+        if (isNew && shouldBePending) {
+            setAdminCheckFilter('pending');
+            showToast(`Đã lưu phòng ${payload.code} vào mục Chờ đăng! Bấm "Đăng" để hiện ở trang khách.`);
+        } else {
+            renderAdminRooms();
+            showToast(isNew ? `Đã đăng phòng mới ${payload.code}!` : `Đã cập nhật phòng ${payload.code}!`);
+            if (isNew && !shouldBePending && fullRoom.active && document.getElementById('fNotifyVisitors')?.checked) {
+                notifyVisitorsNewRooms([fullRoom]);
+            }
         }
     } finally {
         btn.disabled = false;
@@ -4386,6 +4495,14 @@ function parseZaloTextToForm() {
 
     closeImportModal();
     openRoomForm();
+    isZaloImportDraft = true;
+    document.getElementById('roomFormTitle').textContent = 'Dán tin Zalo (Lưu vào Chờ đăng)';
+    const submitBtn = document.getElementById('btnSaveRoomSubmit');
+    if (submitBtn) submitBtn.textContent = 'Lưu vào Chờ đăng';
+    const notifyWrap = document.getElementById('fNotifyVisitorsWrap');
+    const notifyCb = document.getElementById('fNotifyVisitors');
+    if (notifyWrap) notifyWrap.classList.add('hidden');
+    if (notifyCb) notifyCb.checked = false;
     document.getElementById('fCode').value = foundDist.slice(0,2).toUpperCase() + Math.floor(100 + Math.random() * 899);
     document.getElementById('fTitle').value = normalizeRoomTitle(firstLine.slice(0, 70), foundDist);
     document.getElementById('fDistrict').value = foundDist;
@@ -4600,7 +4717,7 @@ async function importSheetRows() {
                 existing.area = area;
                 existing.type = roomType;
                 existing.availableCount = availCount;
-                existing.active = availCount > 0;
+                existing.active = existing.pendingPublish ? false : (availCount > 0);
                 if (isFull22Format) {
                     existing.elevator = elevator;
                     existing.pet = pet;
@@ -4624,7 +4741,7 @@ async function importSheetRows() {
                     id: 'sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                     code, title, district: dist, publicAddress, privateAddress,
                     ownerPhone, commission, price, area, type: roomType,
-                    availableCount: availCount, active: availCount > 0,
+                    availableCount: availCount, active: false, pendingPublish: true,
                     lat: bLat + (Math.random() - 0.5) * 0.015, lng: bLng + (Math.random() - 0.5) * 0.015,
                     images: images.length ? images : [SAMPLE_IMGS[added % SAMPLE_IMGS.length]],
                     videoUrl: '', fees, elevator, balcony, noOwner, pet, ev,
@@ -4645,9 +4762,12 @@ async function importSheetRows() {
         if (!isLiveMode) saveToStorage(STORAGE_KEYS.rooms, rooms);
         closeImportModal();
         document.getElementById('sheetRawInput').value = '';
-        renderAdminRooms();
-        showToast(`Hoàn tất! Thêm mới ${added} phòng, cập nhật ${updated} phòng trùng mã${skipped ? ` (bỏ qua ${skipped} dòng trống)` : ''}.`);
-        if (newlyAddedRooms.length) notifyVisitorsNewRooms(newlyAddedRooms);
+        if (added > 0) {
+            setAdminCheckFilter('pending');
+        } else {
+            renderAdminRooms();
+        }
+        showToast(`Đã nhập ${added} phòng mới vào mục Chờ đăng${updated ? `, cập nhật ${updated} phòng trùng mã` : ''}${skipped ? ` (bỏ qua ${skipped} dòng trống)` : ''}. Bấm "Đăng" để hiện lên trang khách!`);
     } finally {
         btn.disabled = false;
     }
