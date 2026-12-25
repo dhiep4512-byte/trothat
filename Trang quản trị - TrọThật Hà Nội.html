@@ -1430,6 +1430,37 @@ function stripAdminAreaFromPublicAddress(raw) {
     return kept.length ? kept.join(', ') : original;
 }
 
+function normalizeRoomTitle(rawTitle, district = '') {
+    let title = String(rawTitle || '').trim();
+    if (!title) return '';
+    const dist = String(district || '').trim();
+    const knownDistricts = [
+        dist,
+        'Thanh Xuân', 'Cầu Giấy', 'Đống Đa', 'Hai Bà Trưng', 'Hoàn Kiếm', 'Ba Đình',
+        'Tây Hồ', 'Hoàng Mai', 'Long Biên', 'Hà Đông', 'Nam Từ Liêm', 'Bắc Từ Liêm',
+        'Hoài Đức', 'Thanh Trì', 'Đông Anh', 'Gia Lâm', 'Thanh Oai', 'Thường Tín',
+        'Đan Phượng', 'Mê Linh', 'Sóc Sơn', 'Sơn Tây', 'Ba Vì', 'Chương Mỹ',
+        'Phúc Thọ', 'Quốc Oai', 'Thạch Thất', 'Mỹ Đức', 'Ứng Hòa', 'Phú Xuyên'
+    ].filter(Boolean);
+    const seen = new Set();
+    for (const d of knownDistricts) {
+        const key = d.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const escaped = d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const tailRe = new RegExp(`(?:\\s*,\\s*|\\s+[-–—]\\s+)(?:quận|q\\.?|huyện|h\\.?|thị\\s*xã|tx\\.?)?\\s*${escaped}$`, 'i');
+        const m = title.match(tailRe);
+        if (m) {
+            const prefix = title.slice(0, m.index).trim();
+            const dupRe = new RegExp(`(?:^|[\\s,\\-–—/])${escaped}(?:$|[\\s,\\-–—/])`, 'i');
+            if (dupRe.test(prefix)) {
+                title = prefix;
+            }
+        }
+    }
+    return title;
+}
+
 const SAMPLE_IMGS = [
     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80',
     'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80',
@@ -1819,7 +1850,7 @@ function openClientPage() {
 function fromDbRoom(pub, priv, stat) {
     const s = stat || pub || {};
     return {
-        id: pub.id, code: pub.code, title: pub.title, district: pub.district,
+        id: pub.id, code: pub.code, title: normalizeRoomTitle(pub.title, pub.district), district: pub.district,
         publicAddress: stripAdminAreaFromPublicAddress(pub.public_address || ''),
         privateAddress: priv ? (priv.private_address || '') : '',
         ownerPhone: priv ? (priv.owner_phone || '') : '',
@@ -3020,7 +3051,7 @@ function openRoomForm(id = null) {
     document.getElementById('roomFormTitle').textContent = r ? `Sửa phòng ${r.code}` : 'Đăng phòng mới';
     document.getElementById('fId').value = r ? r.id : '';
     document.getElementById('fCode').value = r ? r.code : '';
-    document.getElementById('fTitle').value = r ? r.title : '';
+    document.getElementById('fTitle').value = r ? normalizeRoomTitle(r.title, r.district) : '';
     document.getElementById('fPrice').value = r ? r.price : '';
     document.getElementById('fArea').value = r ? r.area : 25;
     document.getElementById('fType').value = r ? r.type : 'Studio';
@@ -3966,7 +3997,7 @@ async function saveRoomForm(e) {
     const avail = Number(document.getElementById('fAvail').value) || 0;
     const payload = {
         code: document.getElementById('fCode').value.trim().toUpperCase(),
-        title: document.getElementById('fTitle').value.trim(),
+        title: normalizeRoomTitle(document.getElementById('fTitle').value.trim(), dist),
         price: Number(document.getElementById('fPrice').value) || 3.5,
         area: Number(document.getElementById('fArea').value) || 25,
         type: document.getElementById('fType').value,
@@ -4208,7 +4239,7 @@ function parseZaloTextToForm() {
     closeImportModal();
     openRoomForm();
     document.getElementById('fCode').value = foundDist.slice(0,2).toUpperCase() + Math.floor(100 + Math.random() * 899);
-    document.getElementById('fTitle').value = firstLine.slice(0, 70);
+    document.getElementById('fTitle').value = normalizeRoomTitle(firstLine.slice(0, 70), foundDist);
     document.getElementById('fDistrict').value = foundDist;
     document.getElementById('fPublicAddress').value = stripAdminAreaFromPublicAddress(firstLine.replace(/trống\s*p\d+/i, '').trim()) || `Khu vực ${foundDist}`;
     if (priceM) document.getElementById('fPrice').value = priceM[1].replace(',', '.');
@@ -4387,7 +4418,7 @@ async function importSheetRows() {
                 }
                 privateAddress = addrText || ngo;
                 publicAddress = stripAdminAreaFromPublicAddress(publicAddress);
-                title = `${roomType} ${publicAddress}, ${dist}`;
+                title = normalizeRoomTitle(`${roomType} ${publicAddress}, ${dist}`, dist);
 
                 const descParts = [];
                 if (nearby) descParts.push(`• Gần: ${nearby}`);
@@ -4398,8 +4429,8 @@ async function importSheetRows() {
             } else {
                 // Giữ tương thích bảng 9 cột cũ
                 code = col0Up;
-                title = (cols[1] || `Phòng ${code}`).trim();
                 dist = matchDistrictName(cols[2]);
+                title = normalizeRoomTitle((cols[1] || `Phòng ${code}`).trim(), dist);
                 publicAddress = stripAdminAreaFromPublicAddress(cols[3] || '') || `Khu vực ${dist}`;
                 privateAddress = (cols[3] || publicAddress).trim();
                 price = parseSheetPrice(cols[4]);
