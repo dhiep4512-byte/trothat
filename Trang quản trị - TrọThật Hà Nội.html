@@ -2693,6 +2693,9 @@ function clearAdminSelection() {
     if (cb) cb.checked = false;
     updateBulkActionBar();
 }
+function scrollAdminRoomsToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 function setAdminCheckFilter(mode) {
     adminCheckFilter = mode;
     adminPage = 1;
@@ -2705,6 +2708,7 @@ function setAdminCheckFilter(mode) {
         el.classList.toggle('ring-slate-900', m === mode);
     });
     renderAdminRooms();
+    scrollAdminRoomsToTop();
 }
 function debouncedRenderAdminRooms() {
     clearTimeout(adminSearchTimer);
@@ -4377,7 +4381,10 @@ async function saveRoomForm(e) {
             setAdminCheckFilter('pending');
             showToast(`Đã lưu phòng ${payload.code} vào mục Chờ đăng! Bấm "Đăng" để hiện ở trang khách.`);
         } else if (publishNow) {
+            adminPage = 1;
+            clearAdminSelection();
             renderAdminRooms();
+            scrollAdminRoomsToTop();
             showToast(`Đã lưu và đăng phòng ${payload.code} lên trang khách!`);
             notifyVisitorsNewRooms([fullRoom]);
         } else {
