@@ -3540,10 +3540,13 @@ function compressAndWatermarkFile(file) {
                     if (cfg.logoPosition === 'tiled') {
                         ctx.translate(w / 2, h / 2);
                         ctx.rotate(-24 * Math.PI / 180);
-                        for (let y = -h; y < h; y += 130) {
-                            for (let x = -w; x < w; x += 240) {
+                        const stepX = Math.max(280, Math.round(w * 0.42));
+                        const stepY = Math.max(190, Math.round(h * 0.34));
+                        for (let y = -h; y <= h; y += stepY) {
+                            const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
+                            for (let x = -w - rowShift; x <= w; x += stepX) {
                                 ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 4;
-                                ctx.drawImage(logoImg, x, y, logoW, logoH);
+                                ctx.drawImage(logoImg, x - logoW / 2, y - logoH / 2, logoW, logoH);
                             }
                         }
                         ctx.restore();
@@ -3571,9 +3574,16 @@ function compressAndWatermarkFile(file) {
                         ctx.translate(w / 2, h / 2);
                         ctx.rotate(-24 * Math.PI / 180);
                         ctx.fillStyle = '#ffffff';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
                         ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 4;
-                        for (let y = -h; y < h; y += 110) {
-                            for (let x = -w; x < w; x += 260) ctx.fillText(cleanText, x, y);
+                        const stepX = Math.max(280, Math.round(w * 0.42));
+                        const stepY = Math.max(190, Math.round(h * 0.34));
+                        for (let y = -h; y <= h; y += stepY) {
+                            const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
+                            for (let x = -w - rowShift; x <= w; x += stepX) {
+                                ctx.fillText(cleanText, x, y);
+                            }
                         }
                         ctx.restore();
                         return;
