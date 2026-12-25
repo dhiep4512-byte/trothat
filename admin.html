@@ -1360,11 +1360,11 @@
             </div>
             <div class="p-5 space-y-4">
                 <div class="flex gap-2">
-                    <button id="impTabZalo" onclick="switchImportTab('zalo')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">Dán tin Zalo</button>
-                    <button id="impTabSheet" onclick="switchImportTab('sheet')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Dán Google Sheets</button>
+                    <button id="impTabZalo" onclick="switchImportTab('zalo')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Dán tin Zalo</button>
+                    <button id="impTabSheet" onclick="switchImportTab('sheet')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">Dán Google Sheets</button>
                 </div>
 
-                <div id="impBodyZalo" class="space-y-3">
+                <div id="impBodyZalo" class="hidden space-y-3">
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-slate-600">Dán nguyên tin chủ nhà gửi để tự tách giá, diện tích, SĐT, hoa hồng:</span>
                         <button onclick="fillSampleZaloText()" class="text-brand-700 font-bold hover:underline">Điền tin mẫu</button>
@@ -1373,7 +1373,7 @@
                     <button onclick="parseZaloTextToForm()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow">Tách dữ liệu sang Form đăng phòng</button>
                 </div>
 
-                <div id="impBodySheet" class="hidden space-y-3">
+                <div id="impBodySheet" class="space-y-3">
                     <div class="p-3 rounded-xl bg-brand-50 border border-brand-200 text-[11px] text-brand-900 leading-relaxed space-y-1">
                         <div class="font-bold"><i class="fa-solid fa-table mr-1"></i>Hỗ trợ dán trực tiếp từ Google Sheets 21 cột của bạn (copy nguyên bảng, kèm hay không kèm dòng tiêu đề đều được):</div>
                         <div class="text-slate-600 font-mono text-[10px]">ID | Thời Gian | Ngõ | Địa chỉ chữ | Quận/Huyện | Loại phòng | Giá | Diện Tích | Thang máy | Điện | Nước | Mạng | Dịch vụ chung | Tiền cọc | Số người tối đa | Thú cưng | Xe điện | PCCC | Gần | Khách nước ngoài | Link Ảnh Drive</div>
@@ -4635,7 +4635,7 @@ function confirmSaveFromPreview() {
 }
 
 /* ===================== DÁN TIN ZALO & GOOGLE SHEETS THÔNG MINH ===================== */
-function openImportModal() { document.getElementById('importModal').classList.remove('hidden'); }
+function openImportModal() { switchImportTab('sheet'); document.getElementById('importModal').classList.remove('hidden'); }
 function closeImportModal() { document.getElementById('importModal').classList.add('hidden'); }
 function switchImportTab(t) {
     const isZ = t === 'zalo';
