@@ -317,7 +317,7 @@
                         <button onclick="setAdminCheckFilter('fresh')" id="chkFilter_fresh" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Mới check ≤3 ngày (<span id="cntChkFresh">0</span>)</button>
                         <button onclick="setAdminCheckFilter('warn')" id="chkFilter_warn" class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">🟡 Cần hỏi lại 4-9 ngày (<span id="cntChkWarn">0</span>)</button>
                         <button onclick="setAdminCheckFilter('overdue')" id="chkFilter_overdue" class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">🔴 Quá hạn ≥10 ngày (<span id="cntChkOverdue">0</span>)</button>
-                        <span class="text-[11px] text-slate-500 ml-auto hidden md:inline">* Phòng quá hạn chỉ báo đỏ, vẫn giữ hiển thị cho khách</span>
+                        <span class="text-[11px] text-slate-500 ml-auto hidden md:inline">* Phòng quá hạn tự động ẩn khỏi trang khách, bấm "Đăng lại" để hiện lại như phòng mới</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -2788,7 +2788,8 @@ function renderAdminRooms() {
             </td>
             <td class="p-3 whitespace-nowrap space-y-1">
                 <div>${chkBadge}</div>
-                <div class="flex gap-1">
+                <div class="flex flex-wrap gap-1">
+                    ${isOverdue ? `<button onclick="repostRoom('${sid}')" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">↻ Đăng lại</button>` : ''}
                     <button onclick="markRoomChecked('${sid}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">✓ Check</button>
                     <button onclick="zaloCheckOwner('${sid}')" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Zalo chủ</button>
                 </div>
@@ -2855,6 +2856,7 @@ function renderAdminRooms() {
                 ${isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 Quá hạn ${d} ngày</span>` : `<span class="text-slate-500">👁 ${r.views || 0} thật (${getDisplayedRoomViews(r)} hiển thị)</span>`}
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
+                ${isOverdue ? `<button onclick="repostRoom('${sid}')" class="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">↻ Đăng lại</button>` : ''}
                 <button onclick="markRoomChecked('${sid}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ Check</button>
                 <button onclick="zaloCheckOwner('${sid}')" class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Zalo chủ</button>
                 <button onclick="openRoomPreviewById('${sid}')" class="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold">👁 Xem</button>
@@ -2973,6 +2975,30 @@ async function markRoomChecked(id) {
     if (!isLiveMode) saveToStorage(STORAGE_KEYS.rooms, rooms);
     renderAdminRooms();
     showToast(`Đã xác nhận check phòng ${r.code} hôm nay!`);
+}
+async function repostRoom(id) {
+    const r = rooms.find(x => x.id === id);
+    if (!r) return;
+    const now = Date.now();
+    const isoNow = new Date(now).toISOString();
+    const nextAvail = Math.max(1, Number(r.availableCount) || 1);
+    if (isLiveMode && supabaseClient) {
+        const { error } = await supabaseClient.from('rooms_public').update({
+            last_checked_at: isoNow,
+            created_at: isoNow,
+            active: true,
+            available_count: nextAvail
+        }).eq('id', id);
+        if (error) return showToast('Lỗi đăng lại: ' + error.message, 'error');
+    }
+    r.lastCheckedAt = now;
+    r.createdAt = now;
+    r.active = true;
+    r.availableCount = nextAvail;
+    if (!isLiveMode) saveToStorage(STORAGE_KEYS.rooms, rooms);
+    renderAdminRooms();
+    notifyVisitorsNewRooms([r]);
+    showToast(`Đã đăng lại phòng ${r.code} — hiển thị như phòng mới trên trang khách!`);
 }
 function zaloCheckOwner(id) {
     const r = rooms.find(x => x.id === id);

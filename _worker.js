@@ -3,7 +3,7 @@ const MAX_BODY_BYTES = 8192;
 const GATE_COOKIE_NAME = 'tr_gate';
 const GATE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const INTERNAL_CACHE_URL = 'https://internal.trothat.cache/public-data-v2';
-const PUBLIC_ROOM_COLUMNS = 'id,code,title,district,public_address,price,area,type,available_count,active,lat,lng,images,video_url,fees,elevator,balcony,no_owner,pet,ev,furniture,description,created_at';
+const PUBLIC_ROOM_COLUMNS = 'id,code,title,district,public_address,price,area,type,available_count,active,lat,lng,images,video_url,fees,elevator,balcony,no_owner,pet,ev,furniture,description,last_checked_at,created_at';
 
 const BOT_UA_REGEX = /(curl|wget|python-requests|python-urllib|aiohttp|httpx|scrapy|httpclient|go-http-client|java\/|libwww-perl|axios|node-fetch|undici|postmanruntime|insomnia|headlesschrome|puppeteer|playwright|selenium|phantomjs|slimerjs|casperjs|mechanize|colly|beautifulsoup|grabber|httrack|webcopier|teleport|offline explorer)/i;
 
