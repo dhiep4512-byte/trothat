@@ -3455,7 +3455,7 @@ function scoreGeocodeCandidate(cand, meta) {
     }
 
     const total = cand.tier * 100 + ratio * 60 + alleyBonus + (cand.providerScore || 0) * 0.25 - km * 2;
-    return { ...cand, km, total };
+    return { ...cand, km, total, hasAlleyMatch: alleyBonus > 0 };
 }
 function scheduleAutoGeocode() {
     clearTimeout(geocodeTimer);
@@ -3522,11 +3522,31 @@ async function autoGeocodeAddress(manual) {
         } catch (err) {
             if (err && err.name === 'AbortError') return;
         }
-        if (best && best.tier >= 2 && best.total >= 285) break;
+        if (best && best.tier >= 2 && (meta.alleyNums.length === 0 || best.hasAlleyMatch) && best.total >= 285) break;
     }
 
-    if (!best || best.tier < 2) {
-        for (const q of queries.slice(0, 2)) {
+    const needNominatim = !best || best.tier < 2 || (meta.alleyNums.length > 0 && !best.hasAlleyMatch);
+    if (needNominatim) {
+        const nomQueries = [];
+        const nomSeen = new Set();
+        const pushNom = (raw) => {
+            const cleaned = String(raw || '').replace(/^[\s,]+|[\s,]+$/g, '');
+            if (!cleaned) return;
+            const nq = normalizeViGeo(cleaned);
+            const full = nq.includes('ha noi') ? cleaned : `${cleaned}, Hà Nội`;
+            const key = normalizeViGeo(full);
+            if (!key || nomSeen.has(key)) return;
+            nomSeen.add(key);
+            nomQueries.push(full);
+        };
+        for (const raw of [priv, pub]) {
+            if (!raw) continue;
+            pushNom(stripGeoNotes(raw) || raw);
+            pushNom(stripHouseAndSubAlley(raw));
+        }
+        for (const q of queries.slice(0, 2)) pushNom(q);
+
+        for (const q of nomQueries.slice(0, 4)) {
             if (reqId !== geocodeReqSeq) return;
             try {
                 const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=vn&viewbox=105.65,21.18,105.98,20.88&bounded=1&q=${encodeURIComponent(q)}`;
@@ -3552,7 +3572,7 @@ async function autoGeocodeAddress(manual) {
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
             }
-            if (best && best.tier >= 2) break;
+            if (best && best.tier >= 2 && (meta.alleyNums.length === 0 || best.hasAlleyMatch)) break;
         }
     }
 
@@ -3560,7 +3580,7 @@ async function autoGeocodeAddress(manual) {
     if (geocodeAbortCtrl === ctrl) geocodeAbortCtrl = null;
 
     if (best) {
-        const zoom = best.tier >= 3 ? 17 : (best.tier === 2 ? 16 : 15);
+        const zoom = (best.tier >= 3 || best.hasAlleyMatch) ? 17 : (best.tier === 2 ? 16 : 15);
         setPickerPosition(best.lat, best.lng, zoom);
         const shortAddr = String(best.addr || '').split(',').slice(0, 2).join(',').trim();
         status.textContent = best.tier >= 2
