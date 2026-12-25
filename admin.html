@@ -385,7 +385,7 @@
                                     <th class="p-3">Phòng (Công khai)</th>
                                     <th class="p-3">Giá & Trống</th>
                                     <th class="p-3">Nội bộ (Bảo mật)</th>
-                                    <th class="p-3">Check phòng</th>
+                                    <th class="p-3">Check &amp; Ngày đăng</th>
                                     <th class="p-3 text-center">Lượt xem</th>
                                     <th class="p-3 text-center">Trạng thái</th>
                                     <th class="p-3 text-right">Thao tác</th>
@@ -1803,6 +1803,22 @@ function daysSinceCheck(ts) {
     if (!ts) return 99;
     return Math.floor((Date.now() - ts) / 86400000);
 }
+function formatAdminDate(ts) {
+    const n = Number(ts);
+    if (!n || !Number.isFinite(n)) return '--';
+    const d = new Date(n);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dd}/${mm}/${d.getFullYear()}`;
+}
+function formatAdminDateTime(ts) {
+    const n = Number(ts);
+    if (!n || !Number.isFinite(n)) return '--';
+    const d = new Date(n);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${formatAdminDate(n)} ${hh}:${min}`;
+}
 function showToast(msg, type = 'success') {
     const wrap = document.getElementById('toastContainer');
     const el = document.createElement('div');
@@ -2774,6 +2790,8 @@ function renderAdminRooms() {
                 : d <= 9
                     ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">🟡 ${d} ngày</span>`
                     : `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">🔴 Quá hạn ${d} ngày</span>`;
+        const postDateStr = formatAdminDate(r.createdAt);
+        const postDateTimeStr = formatAdminDateTime(r.createdAt);
         const rowClass = isPending
             ? 'bg-orange-50/70 border-l-4 border-l-orange-500'
             : (isOverdue ? 'bg-rose-50/70 border-l-4 border-l-rose-600' : 'hover:bg-slate-50');
@@ -2812,6 +2830,9 @@ function renderAdminRooms() {
             </td>
             <td class="p-3 whitespace-nowrap space-y-1">
                 <div>${chkBadge}</div>
+                <div class="text-[11px] font-semibold text-slate-500" title="Thời điểm ${isPending ? 'tạo' : 'đăng'}: ${escapeHtml(postDateTimeStr)}">
+                    <i class="fa-regular fa-calendar mr-1 text-slate-400"></i>${isPending ? 'Tạo' : 'Đăng'}: <span class="text-slate-700 font-bold">${escapeHtml(postDateStr)}</span>
+                </div>
                 <div class="flex flex-wrap gap-1">
                     ${isOverdue ? `<button onclick="repostRoom('${sid}')" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">↻ Đăng lại</button>` : ''}
                     <button onclick="markRoomChecked('${sid}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">✓ Check</button>
@@ -2858,6 +2879,7 @@ function renderAdminRooms() {
         const isPending = !!r.pendingPublish;
         const d = daysSinceCheck(r.lastCheckedAt);
         const isOverdue = !isPending && d >= 10;
+        const postDateStr = formatAdminDate(r.createdAt);
         return `
         <div class="bg-white rounded-2xl border ${isPending ? 'border-orange-400 border-l-4 border-l-orange-500 bg-orange-50/40' : (isOverdue ? 'border-rose-400 border-l-4 border-l-rose-600 bg-rose-50/40' : 'border-slate-200')} p-3.5 shadow-sm space-y-2.5">
             <div class="flex gap-3">
@@ -2887,7 +2909,7 @@ function renderAdminRooms() {
                     <span class="font-bold">${r.availableCount || 0} trống</span>
                     <button onclick="adjustAvail('${sid}', 1)" class="w-6 h-6 rounded bg-slate-100 font-bold">+</button>
                 </div>
-                ${isPending ? `<span class="text-[11px] font-bold text-orange-700">Chưa hiện trang khách</span>` : (isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 Quá hạn ${d} ngày</span>` : `<span class="text-slate-500">👁 ${r.views || 0} thật (${getDisplayedRoomViews(r)} hiển thị)</span>`)}
+                ${isPending ? `<span class="text-[11px] font-bold text-orange-700">Chưa hiện trang khách • Tạo: ${escapeHtml(postDateStr)}</span>` : (isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 Quá hạn ${d} ngày • Đăng: ${escapeHtml(postDateStr)}</span>` : `<span class="text-slate-500">👁 ${r.views || 0} thật (${getDisplayedRoomViews(r)} hiển thị) • Đăng: ${escapeHtml(postDateStr)}</span>`)}
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
                 ${isPending ? `<button onclick="publishRoom('${sid}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">🚀 Đăng</button>` : ''}
