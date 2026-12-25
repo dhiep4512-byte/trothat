@@ -1302,6 +1302,14 @@
                 <span id="lbCoverBadge" class="hidden px-2.5 py-1 rounded-full bg-brand-600 text-white text-xs font-extrabold">★ Ảnh bìa</span>
             </div>
             <div class="flex items-center gap-2">
+                <button type="button" id="lbRotateLeftBtn" onclick="rotateFromLightbox(-90)" title="Xoay trái 90°"
+                    class="hidden px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>Xoay trái
+                </button>
+                <button type="button" id="lbRotateRightBtn" onclick="rotateFromLightbox(90)" title="Xoay phải 90°"
+                    class="hidden px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-rotate-right mr-1"></i>Xoay phải
+                </button>
                 <button type="button" id="lbSetCoverBtn" onclick="setCoverFromLightbox()"
                     class="hidden px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
                     <i class="fa-solid fa-star mr-1"></i>Đặt làm ảnh bìa
@@ -3796,6 +3804,10 @@ function renderFormImagesPreview() {
                 ${i > 0
                     ? `<button type="button" onmousedown="event.stopPropagation()" onclick="setCoverImage(${i})" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-extrabold truncate">Đặt bìa</button>`
                     : '<span class="flex-1 text-center text-[10px] font-extrabold text-brand-700">★ Ảnh bìa</span>'}
+                <button type="button" onmousedown="event.stopPropagation()" onclick="rotateFormImage(${i}, -90)" title="Xoay trái 90°"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] flex items-center justify-center"><i class="fa-solid fa-rotate-left"></i></button>
+                <button type="button" onmousedown="event.stopPropagation()" onclick="rotateFormImage(${i}, 90)" title="Xoay phải 90°"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] flex items-center justify-center"><i class="fa-solid fa-rotate-right"></i></button>
                 <button type="button" onmousedown="event.stopPropagation()" onclick="openAdminLightbox(${i}, true)" title="Phóng to ảnh"
                     class="w-7 h-7 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-sky-700 text-[11px] flex items-center justify-center"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
                 <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, 1)" ${i === formImages.length - 1 ? 'disabled' : ''} title="Chuyển sang phải"
@@ -3984,6 +3996,10 @@ function renderImageManagerGrid() {
                     ${i > 0
                         ? `<button type="button" onmousedown="event.stopPropagation()" onclick="setCoverImage(${i})" class="flex-1 py-1.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-extrabold truncate">Đặt làm bìa</button>`
                         : '<span class="flex-1 text-center text-xs font-extrabold text-brand-700 truncate">★ Ảnh bìa</span>'}
+                    <button type="button" onmousedown="event.stopPropagation()" onclick="rotateFormImage(${i}, -90)" title="Xoay trái 90°"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-rotate-left"></i></button>
+                    <button type="button" onmousedown="event.stopPropagation()" onclick="rotateFormImage(${i}, 90)" title="Xoay phải 90°"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-rotate-right"></i></button>
                     <button type="button" onmousedown="event.stopPropagation()" onclick="openAdminLightbox(${i}, true)" title="Phóng to chi tiết"
                         class="w-8 h-8 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
                     <button type="button" onmousedown="event.stopPropagation()" onclick="moveFormImage(${i}, 1)" ${i === list.length - 1 ? 'disabled' : ''} title="Di chuyển sang phải"
@@ -4068,6 +4084,8 @@ function renderAdminLightbox() {
 
     document.getElementById('lbCounter').textContent = `${lbIdx + 1} / ${list.length}`;
     document.getElementById('lbCoverBadge').classList.toggle('hidden', lbIdx !== 0);
+    document.getElementById('lbRotateLeftBtn').classList.toggle('hidden', !lbEditable);
+    document.getElementById('lbRotateRightBtn').classList.toggle('hidden', !lbEditable);
     document.getElementById('lbSetCoverBtn').classList.toggle('hidden', !lbEditable || lbIdx === 0);
     document.getElementById('lbDeleteBtn').classList.toggle('hidden', !lbEditable);
     document.getElementById('lbWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
@@ -4097,6 +4115,62 @@ function deleteFromLightbox() {
     if (!lbEditable || lbIdx < 0 || lbIdx >= formImages.length) return;
     removeFormImage(lbIdx);
     renderAdminLightbox();
+}
+let isRotatingImage = false;
+function rotateImageSrc(src, deg) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            try {
+                const rad = (deg * Math.PI) / 180;
+                const swap = Math.abs(deg) % 180 === 90;
+                const canvas = document.createElement('canvas');
+                canvas.width = swap ? img.naturalHeight : img.naturalWidth;
+                canvas.height = swap ? img.naturalWidth : img.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(rad);
+                ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+                let out = canvas.toDataURL('image/webp', 0.85);
+                if (!out || out.length < 30 || out.startsWith('data:image/png')) {
+                    out = canvas.toDataURL('image/jpeg', 0.88);
+                }
+                resolve(out);
+            } catch (err) { reject(err); }
+        };
+        img.onerror = () => reject(new Error('load_failed'));
+        img.src = src;
+    });
+}
+async function rotateFormImage(idx, deg) {
+    if (isRotatingImage || idx < 0 || idx >= formImages.length) return;
+    isRotatingImage = true;
+    const rawSrc = formImages[idx];
+    const cleanSrc = sanitizeUrl(rawSrc, true);
+    try {
+        showToast(deg < 0 ? 'Đang xoay ảnh sang trái...' : 'Đang xoay ảnh sang phải...', 'info');
+        const rotatedDataUrl = await rotateImageSrc(cleanSrc, deg);
+        const useCloud = Boolean(deployConfig.cloudName && deployConfig.uploadPreset);
+        let finalUrl = rotatedDataUrl;
+        if (useCloud) {
+            const uploaded = await uploadDataUrlToCloudinary(rotatedDataUrl, deployConfig.cloudName, deployConfig.uploadPreset);
+            if (uploaded) finalUrl = uploaded;
+        }
+        formImages[idx] = finalUrl;
+        renderFormImagesPreview();
+        const lbOpen = !document.getElementById('adminImageLightbox').classList.contains('hidden');
+        if (lbOpen && lbEditable && lbIdx === idx) renderAdminLightbox();
+        showToast(deg < 0 ? 'Đã xoay ảnh sang trái 90°!' : 'Đã xoay ảnh sang phải 90°!');
+    } catch {
+        showToast('Không thể xoay ảnh từ link ngoài (chặn CORS). Hãy tải ảnh lên để xoay!', 'error');
+    } finally {
+        isRotatingImage = false;
+    }
+}
+function rotateFromLightbox(deg) {
+    if (!lbEditable || lbIdx < 0 || lbIdx >= formImages.length) return;
+    rotateFormImage(lbIdx, deg);
 }
 function closeAdminLightbox() {
     document.getElementById('adminImageLightbox').classList.add('hidden');
