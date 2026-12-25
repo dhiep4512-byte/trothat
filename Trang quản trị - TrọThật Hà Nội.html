@@ -3064,12 +3064,7 @@ function openRoomForm(id = null) {
     modalEl.classList.remove('hidden');
     requestAnimationFrame(() => {
         const scrollBody = modalEl.querySelector('.overflow-y-auto');
-        if (r) {
-            const imgSection = document.getElementById('formImagesSection');
-            if (imgSection) imgSection.scrollIntoView({ block: 'start', behavior: 'instant' });
-        } else if (scrollBody) {
-            scrollBody.scrollTop = 0;
-        }
+        if (scrollBody) scrollBody.scrollTop = 0;
     });
     setTimeout(() => {
         const curLat = parseFloat(document.getElementById('fLat').value) || lat;
