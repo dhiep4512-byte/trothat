@@ -74,19 +74,20 @@
         }
         .wm-badge {
             display: inline-flex; align-items: center; gap: 5px;
-            background: rgba(15, 23, 42, 0.52); color: #fff;
-            padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
-            backdrop-filter: blur(2px); white-space: nowrap;
+            background: transparent; color: #fff;
+            padding: 2px 4px; font-size: 11px; font-weight: 800;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.78), 0 0 2px rgba(0, 0, 0, 0.55);
+            white-space: nowrap;
         }
-        .wm-badge.wm-size-sm { font-size: 9px; padding: 2px 6px; }
-        .wm-badge.wm-size-lg { font-size: 13px; padding: 4px 10px; }
+        .wm-badge.wm-size-sm { font-size: 10px; padding: 1px 3px; }
+        .wm-badge.wm-size-lg { font-size: 14px; padding: 3px 6px; }
         .wm-logo-only {
             display: inline-flex; align-items: center; justify-content: center;
             filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
         }
-        .wm-logo-only img { height: 26px; width: auto; object-fit: contain; border-radius: 4px; }
-        .wm-logo-only.wm-size-sm img { height: 18px; }
-        .wm-logo-only.wm-size-lg img { height: 38px; }
+        .wm-logo-only img { height: 68px; width: auto; object-fit: contain; border-radius: 4px; }
+        .wm-logo-only.wm-size-sm img { height: 48px; }
+        .wm-logo-only.wm-size-lg img { height: 92px; }
         .wm-tiled {
             position: absolute; inset: -30%; display: flex; flex-wrap: wrap;
             align-items: center; justify-content: space-around; gap: 28px;
@@ -99,11 +100,11 @@
         .wm-tiled span.wm-size-sm { font-size: 9px; }
         .wm-tiled span.wm-size-lg { font-size: 14px; }
         .wm-tiled img {
-            height: 24px; width: auto; object-fit: contain; opacity: 0.78;
+            height: 56px; width: auto; object-fit: contain; opacity: 0.78;
             filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45));
         }
-        .wm-tiled img.wm-size-sm { height: 16px; }
-        .wm-tiled img.wm-size-lg { height: 34px; }
+        .wm-tiled img.wm-size-sm { height: 40px; }
+        .wm-tiled img.wm-size-lg { height: 76px; }
 
         /* Hiệu ứng kéo thả sắp xếp vị trí ảnh phòng */
         .img-drag-item {
@@ -3619,7 +3620,7 @@ function renderWatermarkOverlayHtml(rawCfg, isDataUrlImage) {
 
     if (safeLogo && cleanText && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled') {
         const align = posMap[cfg.logoPosition] || posMap['bottom-right'];
-        return `<div class="wm-overlay ${align} flex-wrap">${buildLogoNode(true)}${buildTextNode(true)}</div>`;
+        return `<div class="wm-overlay ${align}"><div class="inline-flex items-center gap-1.5 flex-wrap">${buildLogoNode(true)}${buildTextNode(true)}</div></div>`;
     }
 
     let html = '';
@@ -3641,12 +3642,183 @@ function renderWatermarkOverlayHtml(rawCfg, isDataUrlImage) {
     }
     return html;
 }
+const wmBakedCache = new Map();
+const wmLogoImgCache = new Map();
+function loadWatermarkLogoImage(logoDataUrl) {
+    if (!logoDataUrl) return Promise.resolve(null);
+    if (wmLogoImgCache.has(logoDataUrl)) return wmLogoImgCache.get(logoDataUrl);
+    const p = new Promise((resolve) => {
+        const lImg = new Image();
+        lImg.onload = () => resolve(lImg);
+        lImg.onerror = () => resolve(null);
+        lImg.src = logoDataUrl;
+    });
+    wmLogoImgCache.set(logoDataUrl, p);
+    return p;
+}
+async function drawWatermarkOnCanvas(ctx, w, h, rawCfg) {
+    const cfg = normalizeWatermarkConfig(rawCfg);
+    const useLogo = cfg.enabled && cfg.logoEnabled && !!cfg.logoDataUrl;
+    const cleanText = cfg.enabled && cfg.textEnabled ? String(cfg.text || '').trim() : '';
+    if (!useLogo && !cleanText) return;
+
+    const logoImg = useLogo ? await loadWatermarkLogoImage(cfg.logoDataUrl) : null;
+    const sizeScale = { sm: 0.75, md: 1, lg: 1.35 };
+    const calcBoxPos = (pos, bw, bh, margin) => {
+        if (pos === 'top-left') return { x: margin, y: margin };
+        if (pos === 'top-right') return { x: w - bw - margin, y: margin };
+        if (pos === 'bottom-left') return { x: margin, y: h - bh - margin };
+        if (pos === 'center') return { x: (w - bw) / 2, y: (h - bh) / 2 };
+        return { x: w - bw - margin, y: h - bh - margin };
+    };
+
+    const margin = 14;
+    const sameCorner = Boolean(logoImg && cleanText && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled');
+    const logoH = logoImg ? Math.max(48, Math.round(w * 0.14 * (sizeScale[cfg.logoSize] || 1))) : 0;
+    const logoW = logoImg ? Math.round(logoH * (logoImg.width / Math.max(1, logoImg.height))) : 0;
+    const fontSize = cleanText ? Math.max(13, Math.round(w * 0.025 * (sizeScale[cfg.textSize] || 1))) : 0;
+    let textW = 0, boxW = 0, boxH = 0;
+    if (cleanText && cfg.textPosition !== 'tiled') {
+        ctx.font = `800 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+        textW = ctx.measureText(cleanText).width;
+        boxW = textW + 8;
+        boxH = fontSize + 6;
+    }
+
+    if (logoImg) {
+        ctx.save();
+        ctx.globalAlpha = cfg.logoOpacity;
+        if (cfg.logoPosition === 'tiled') {
+            ctx.translate(w / 2, h / 2);
+            ctx.rotate(-24 * Math.PI / 180);
+            const stepX = Math.max(280, Math.round(w * 0.42));
+            const stepY = Math.max(190, Math.round(h * 0.34));
+            for (let y = -h; y <= h; y += stepY) {
+                const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
+                for (let x = -w - rowShift; x <= w; x += stepX) {
+                    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 4;
+                    ctx.drawImage(logoImg, x - logoW / 2, y - logoH / 2, logoW, logoH);
+                }
+            }
+        } else {
+            const pos = calcBoxPos(cfg.logoPosition, logoW, logoH, margin);
+            let lx = pos.x;
+            if (sameCorner) {
+                if (cfg.logoPosition === 'bottom-right' || cfg.logoPosition === 'top-right') lx = Math.max(margin, pos.x - boxW - 8);
+                else if (cfg.logoPosition === 'center') lx = Math.max(margin, pos.x - (boxW + 8) / 2);
+            }
+            ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6;
+            ctx.drawImage(logoImg, lx, pos.y, logoW, logoH);
+        }
+        ctx.restore();
+    }
+
+    if (cleanText) {
+        ctx.save();
+        ctx.globalAlpha = cfg.textOpacity;
+        ctx.font = `800 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 1;
+        if (cfg.textPosition === 'tiled') {
+            ctx.translate(w / 2, h / 2);
+            ctx.rotate(-24 * Math.PI / 180);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const stepX = Math.max(280, Math.round(w * 0.42));
+            const stepY = Math.max(190, Math.round(h * 0.34));
+            for (let y = -h; y <= h; y += stepY) {
+                const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
+                for (let x = -w - rowShift; x <= w; x += stepX) {
+                    ctx.fillText(cleanText, x, y);
+                }
+            }
+        } else {
+            const pos = calcBoxPos(cfg.textPosition, boxW, boxH, margin);
+            let bx = pos.x;
+            let by = pos.y + boxH / 2;
+            if (sameCorner) {
+                const logoPos = calcBoxPos(cfg.logoPosition, logoW, logoH, margin);
+                by = logoPos.y + logoH / 2;
+                if (cfg.textPosition === 'top-left' || cfg.textPosition === 'bottom-left') bx = Math.min(w - boxW - margin, pos.x + logoW + 8);
+                else if (cfg.textPosition === 'center') bx = Math.min(w - boxW - margin, pos.x + (logoW + 8) / 2);
+            }
+            ctx.textBaseline = 'middle';
+            ctx.fillText(cleanText, bx + 4, by);
+        }
+        ctx.restore();
+    }
+}
+function getWatermarkCacheKey(src, rawCfg) {
+    const c = normalizeWatermarkConfig(rawCfg);
+    return `${src}|${c.enabled}|${c.logoEnabled}|${c.logoPosition}|${c.logoSize}|${c.logoOpacity}|${c.textEnabled}|${c.text}|${c.textPosition}|${c.textSize}|${c.textOpacity}|${c.logoDataUrl ? c.logoDataUrl.length : 0}`;
+}
+function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
+    if (!imgEl) return;
+    const origSrc = imgEl.dataset.wmOrig || imgEl.getAttribute('src') || '';
+    if (!origSrc || origSrc.startsWith('data:') || origSrc.startsWith('blob:') || origSrc === window.FALLBACK_ROOM_IMG) return;
+    const cfg = normalizeWatermarkConfig(rawCfg);
+    const hasLogo = cfg.enabled && cfg.logoEnabled && !!cfg.logoDataUrl;
+    const hasText = cfg.enabled && cfg.textEnabled && !!String(cfg.text || '').trim();
+    if (!hasLogo && !hasText) return;
+    imgEl.dataset.wmOrig = origSrc;
+    const key = getWatermarkCacheKey(origSrc, cfg);
+    const findOverlay = () => overlayEl || (imgEl.parentElement && imgEl.parentElement.querySelector('.wm-overlay'));
+    const applyBaked = (bakedUrl) => {
+        if (!imgEl.isConnected || imgEl.dataset.wmOrig !== origSrc) return;
+        imgEl.src = bakedUrl;
+        const ov = findOverlay();
+        if (ov) {
+            if (ov.id) ov.innerHTML = '';
+            else ov.style.display = 'none';
+        }
+    };
+    if (wmBakedCache.has(key)) return applyBaked(wmBakedCache.get(key));
+    const probe = new Image();
+    probe.crossOrigin = 'anonymous';
+    probe.onload = async () => {
+        try {
+            const maxDim = 1200;
+            let w = probe.naturalWidth || probe.width, h = probe.naturalHeight || probe.height;
+            if (!w || !h) return;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio); h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(probe, 0, 0, w, h);
+            await drawWatermarkOnCanvas(ctx, w, h, cfg);
+            const saveUrl = (url) => {
+                if (!url) return;
+                wmBakedCache.set(key, url);
+                applyBaked(url);
+            };
+            if (canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                    if (blob) saveUrl(URL.createObjectURL(blob));
+                    else { try { saveUrl(canvas.toDataURL('image/jpeg', 0.88)); } catch {} }
+                }, 'image/webp', 0.88);
+            } else {
+                saveUrl(canvas.toDataURL('image/jpeg', 0.88));
+            }
+        } catch {}
+    };
+    probe.src = origSrc;
+}
+function bakeAllWatermarksIn(container, rawCfg) {
+    if (!container) return;
+    container.querySelectorAll('img[data-wm-bake]').forEach(el => bakeWatermarkToImgEl(el, rawCfg));
+}
 function compressAndWatermarkFile(file) {
     return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (e) => {
             const img = new Image();
-            img.onload = () => {
+            img.onload = async () => {
                 const maxDim = 1100;
                 let w = img.width, h = img.height;
                 if (w > maxDim || h > maxDim) {
@@ -3657,126 +3829,11 @@ function compressAndWatermarkFile(file) {
                 canvas.width = w; canvas.height = h;
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0, w, h);
-
-                const finalize = () => {
-                    try {
-                        const webp = canvas.toDataURL('image/webp', 0.78);
-                        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.8));
-                    } catch { resolve(canvas.toDataURL('image/jpeg', 0.8)); }
-                };
-
-                const cfg = normalizeWatermarkConfig(watermarkConfig);
-                const useLogo = cfg.enabled && cfg.logoEnabled && !!cfg.logoDataUrl;
-                const cleanText = cfg.enabled && cfg.textEnabled ? String(cfg.text || '').trim() : '';
-                if (!useLogo && !cleanText) return finalize();
-
-                const sizeScale = { sm: 0.75, md: 1, lg: 1.35 };
-                const calcBoxPos = (pos, bw, bh, margin) => {
-                    if (pos === 'top-left') return { x: margin, y: margin };
-                    if (pos === 'top-right') return { x: w - bw - margin, y: margin };
-                    if (pos === 'bottom-left') return { x: margin, y: h - bh - margin };
-                    if (pos === 'center') return { x: (w - bw) / 2, y: (h - bh) / 2 };
-                    return { x: w - bw - margin, y: h - bh - margin };
-                };
-
-                const drawLogoLayer = (logoImg, textBoxOffset) => {
-                    if (!logoImg) return;
-                    ctx.save();
-                    ctx.globalAlpha = cfg.logoOpacity;
-                    const logoH = Math.max(22, Math.round(w * 0.052 * (sizeScale[cfg.logoSize] || 1)));
-                    const logoW = Math.round(logoH * (logoImg.width / logoImg.height));
-                    if (cfg.logoPosition === 'tiled') {
-                        ctx.translate(w / 2, h / 2);
-                        ctx.rotate(-24 * Math.PI / 180);
-                        const stepX = Math.max(280, Math.round(w * 0.42));
-                        const stepY = Math.max(190, Math.round(h * 0.34));
-                        for (let y = -h; y <= h; y += stepY) {
-                            const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
-                            for (let x = -w - rowShift; x <= w; x += stepX) {
-                                ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 4;
-                                ctx.drawImage(logoImg, x - logoW / 2, y - logoH / 2, logoW, logoH);
-                            }
-                        }
-                        ctx.restore();
-                        return;
-                    }
-                    const margin = 14;
-                    const pos = calcBoxPos(cfg.logoPosition, logoW, logoH, margin);
-                    let lx = pos.x;
-                    if (textBoxOffset && cfg.logoPosition === cfg.textPosition) {
-                        if (cfg.logoPosition === 'bottom-right' || cfg.logoPosition === 'top-right') lx = Math.max(margin, pos.x - textBoxOffset - 8);
-                        else if (cfg.logoPosition === 'center') lx = Math.max(margin, pos.x - (textBoxOffset + 8) / 2);
-                    }
-                    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6;
-                    ctx.drawImage(logoImg, lx, pos.y, logoW, logoH);
-                    ctx.restore();
-                };
-
-                const drawTextLayer = (logoBoxWidth) => {
-                    if (!cleanText) return;
-                    ctx.save();
-                    ctx.globalAlpha = cfg.textOpacity;
-                    const fontSize = Math.max(12, Math.round(w * 0.023 * (sizeScale[cfg.textSize] || 1)));
-                    ctx.font = `700 ${fontSize}px "Be Vietnam Pro", sans-serif`;
-                    if (cfg.textPosition === 'tiled') {
-                        ctx.translate(w / 2, h / 2);
-                        ctx.rotate(-24 * Math.PI / 180);
-                        ctx.fillStyle = '#ffffff';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 4;
-                        const stepX = Math.max(280, Math.round(w * 0.42));
-                        const stepY = Math.max(190, Math.round(h * 0.34));
-                        for (let y = -h; y <= h; y += stepY) {
-                            const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
-                            for (let x = -w - rowShift; x <= w; x += stepX) {
-                                ctx.fillText(cleanText, x, y);
-                            }
-                        }
-                        ctx.restore();
-                        return;
-                    }
-                    const textW = ctx.measureText(cleanText).width;
-                    const padX = 12, padY = 8;
-                    const boxW = padX * 2 + textW;
-                    const boxH = padY * 2 + fontSize;
-                    const margin = 14;
-                    const pos = calcBoxPos(cfg.textPosition, boxW, boxH, margin);
-                    let bx = pos.x;
-                    if (logoBoxWidth && cfg.logoPosition === cfg.textPosition) {
-                        if (cfg.textPosition === 'top-left' || cfg.textPosition === 'bottom-left') bx = Math.min(w - boxW - margin, pos.x + logoBoxWidth + 8);
-                        else if (cfg.textPosition === 'center') bx = Math.min(w - boxW - margin, pos.x + (logoBoxWidth + 8) / 2);
-                    }
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
-                    ctx.beginPath(); ctx.roundRect(bx, pos.y, boxW, boxH, 8); ctx.fill();
-                    ctx.fillStyle = '#ffffff';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(cleanText, bx + padX, pos.y + boxH / 2);
-                    ctx.restore();
-                };
-
-                const renderAll = (logoImg) => {
-                    let textBoxW = 0, logoBoxW = 0;
-                    if (cleanText && cfg.textPosition !== 'tiled') {
-                        const fontSize = Math.max(12, Math.round(w * 0.023 * (sizeScale[cfg.textSize] || 1)));
-                        ctx.font = `700 ${fontSize}px "Be Vietnam Pro", sans-serif`;
-                        textBoxW = 24 + ctx.measureText(cleanText).width;
-                    }
-                    if (logoImg && cfg.logoPosition !== 'tiled') {
-                        const logoH = Math.max(22, Math.round(w * 0.052 * (sizeScale[cfg.logoSize] || 1)));
-                        logoBoxW = Math.round(logoH * (logoImg.width / logoImg.height));
-                    }
-                    drawLogoLayer(logoImg, textBoxW);
-                    drawTextLayer(logoBoxW);
-                    finalize();
-                };
-
-                if (useLogo) {
-                    const lImg = new Image();
-                    lImg.onload = () => renderAll(lImg);
-                    lImg.onerror = () => renderAll(null);
-                    lImg.src = cfg.logoDataUrl;
-                } else renderAll(null);
+                await drawWatermarkOnCanvas(ctx, w, h, watermarkConfig);
+                try {
+                    const webp = canvas.toDataURL('image/webp', 0.78);
+                    resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.8));
+                } catch { resolve(canvas.toDataURL('image/jpeg', 0.8)); }
             };
             img.src = e.target.result;
         };
@@ -3859,7 +3916,7 @@ function renderFormImagesPreview() {
             title="Giữ chuột trái kéo hoặc bấm ← / → để đổi vị trí"
             class="img-drag-item bg-white rounded-xl overflow-hidden border-2 ${i === 0 ? 'border-brand-600 shadow-sm' : 'border-slate-200'} flex flex-col">
             <div onclick="openAdminLightbox(${i}, true)" class="relative aspect-[4/3] bg-slate-900 overflow-hidden cursor-zoom-in group">
-                <img src="${escapeHtml(cleanSrc)}" draggable="false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-[1.03] transition pointer-events-none">
+                <img src="${escapeHtml(cleanSrc)}" data-wm-bake="1" draggable="false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-[1.03] transition">
                 ${wmHtml}
                 <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); startEditImageOrder(this, ${i})" title="Bấm để sửa số thứ tự ảnh (1 - ${formImages.length})"
                     class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/75 hover:bg-brand-600 text-white text-[10px] font-extrabold z-10 cursor-pointer transition inline-flex items-center gap-1">#${i + 1}${i === 0 ? ' • Bìa' : ''}${formImages.length > 1 ? '<i class="fa-solid fa-pen text-[8px] opacity-75"></i>' : ''}</button>
@@ -3884,6 +3941,7 @@ function renderFormImagesPreview() {
         </div>`;
     }).join('');
     wrap.innerHTML = `${hintHtml}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cardsHtml}</div>`;
+    bakeAllWatermarksIn(wrap, watermarkConfig);
     syncImageManagerIfOpen();
 }
 function moveFormImage(idx, delta) {
@@ -4092,7 +4150,7 @@ function renderImageManagerGrid() {
         return `
         <div ${dragAttrs} class="${isEdit ? 'img-drag-item ' : ''}bg-white rounded-2xl overflow-hidden border-2 ${i === 0 ? 'border-brand-600 ring-2 ring-brand-200/70' : 'border-slate-200'} shadow-sm hover:shadow-md transition flex flex-col">
             <div onclick="openAdminLightbox(${i}, ${isEdit})" class="relative aspect-[4/3] bg-slate-900 overflow-hidden cursor-zoom-in group">
-                <img src="${escapeHtml(cleanSrc)}" draggable="false" loading="lazy" onerror="handleImgError(this)" class="w-full h-full ${imgFitClass} group-hover:scale-[1.02] transition pointer-events-none">
+                <img src="${escapeHtml(cleanSrc)}" data-wm-bake="1" draggable="false" loading="lazy" onerror="handleImgError(this)" class="w-full h-full ${imgFitClass} group-hover:scale-[1.02] transition">
                 ${wmHtml}
                 <div class="absolute top-2 left-2 flex items-center gap-1.5 z-10">
                     ${isEdit
@@ -4141,6 +4199,7 @@ function renderImageManagerGrid() {
         </label>` : '';
 
     grid.innerHTML = cards + addTileHtml;
+    bakeAllWatermarksIn(grid, watermarkConfig);
 }
 
 function isFileDragEvent(e) {
@@ -4195,6 +4254,7 @@ function renderAdminLightbox() {
     const imgEl = document.getElementById('lbMainImg');
     imgEl.dataset.fallbackApplied = '';
     imgEl.dataset.driveRetried = '';
+    imgEl.dataset.wmOrig = src;
     imgEl.src = src;
 
     document.getElementById('lbCounter').textContent = `${lbIdx + 1} / ${list.length}`;
@@ -4203,7 +4263,9 @@ function renderAdminLightbox() {
     document.getElementById('lbRotateRightBtn').classList.toggle('hidden', !lbEditable);
     document.getElementById('lbSetCoverBtn').classList.toggle('hidden', !lbEditable || lbIdx === 0);
     document.getElementById('lbDeleteBtn').classList.toggle('hidden', !lbEditable);
-    document.getElementById('lbWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
+    const lbWmLayer = document.getElementById('lbWatermarkLayer');
+    lbWmLayer.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
+    bakeWatermarkToImgEl(imgEl, watermarkConfig, lbWmLayer);
 
     document.getElementById('lbThumbs').innerHTML = list.map((s, i) => `
         <button type="button" onclick="lbIdx=${i}; renderAdminLightbox()"
@@ -4518,9 +4580,12 @@ function renderPreviewImage() {
     const imgEl = document.getElementById('pvMainImg');
     imgEl.dataset.fallbackApplied = '';
     imgEl.dataset.driveRetried = '';
+    imgEl.dataset.wmOrig = src;
     imgEl.src = src;
     document.getElementById('pvImgCounter').textContent = `${previewImgIdx + 1} / ${imgs.length}`;
-    document.getElementById('pvWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
+    const pvWmLayer = document.getElementById('pvWatermarkLayer');
+    pvWmLayer.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
+    bakeWatermarkToImgEl(imgEl, watermarkConfig, pvWmLayer);
     document.querySelectorAll('#pvThumbs img').forEach((el, idx) => {
         el.classList.toggle('border-brand-600', idx === previewImgIdx);
         el.classList.toggle('border-transparent', idx !== previewImgIdx);

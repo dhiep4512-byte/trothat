@@ -65,20 +65,20 @@ img.src = window.FALLBACK_ROOM_IMG;
         @keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 104, 255, 0.38); } 50% { box-shadow: 0 0 0 8px rgba(0, 104, 255, 0); } }
         .zalo-pulse { animation: softPulse 2.4s infinite; }
         .wm-overlay { pointer-events: none; position: absolute; inset: 0; overflow: hidden; display: flex; padding: 8px; z-index: 5; gap: 6px; }
-        .wm-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(15, 23, 42, 0.52); color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; backdrop-filter: blur(2px); white-space: nowrap; }
-        .wm-badge.wm-size-sm { font-size: 9px; padding: 2px 6px; }
-        .wm-badge.wm-size-lg { font-size: 13px; padding: 4px 10px; }
+        .wm-badge { display: inline-flex; align-items: center; gap: 5px; background: transparent; color: #fff; padding: 2px 4px; font-size: 11px; font-weight: 800; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.78), 0 0 2px rgba(0, 0, 0, 0.55); white-space: nowrap; }
+        .wm-badge.wm-size-sm { font-size: 10px; padding: 1px 3px; }
+        .wm-badge.wm-size-lg { font-size: 14px; padding: 3px 6px; }
         .wm-logo-only { display: inline-flex; align-items: center; justify-content: center; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)); }
-        .wm-logo-only img { height: 26px; width: auto; object-fit: contain; border-radius: 4px; }
-        .wm-logo-only.wm-size-sm img { height: 18px; }
-        .wm-logo-only.wm-size-lg img { height: 38px; }
+        .wm-logo-only img { height: 68px; width: auto; object-fit: contain; border-radius: 4px; }
+        .wm-logo-only.wm-size-sm img { height: 48px; }
+        .wm-logo-only.wm-size-lg img { height: 92px; }
         .wm-tiled { position: absolute; inset: -30%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 28px; transform: rotate(-24deg); pointer-events: none; }
         .wm-tiled span { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65); text-shadow: 0 1px 3px rgba(0,0,0,0.55); white-space: nowrap; }
         .wm-tiled span.wm-size-sm { font-size: 9px; }
         .wm-tiled span.wm-size-lg { font-size: 14px; }
-        .wm-tiled img { height: 24px; width: auto; object-fit: contain; opacity: 0.78; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
-        .wm-tiled img.wm-size-sm { height: 16px; }
-        .wm-tiled img.wm-size-lg { height: 34px; }
+        .wm-tiled img { height: 56px; width: auto; object-fit: contain; opacity: 0.78; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
+        .wm-tiled img.wm-size-sm { height: 40px; }
+        .wm-tiled img.wm-size-lg { height: 76px; }
         .room-card { content-visibility: auto; contain-intrinsic-size: 360px; }
         .room-card img, #detailMainImg, #lightboxImg { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
         .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -531,7 +531,174 @@ function isRoomOverdue(r) { return daysSinceCheck(r && r.lastCheckedAt) >= 10; }
 function isRoomVisibleToGuest(r) { return Boolean(r && r.active && !isRoomOverdue(r)); }
 function getVisibleSavedIds() { return savedIds.filter(id => rooms.some(r => r.id === id && isRoomVisibleToGuest(r))); }
 function toPublicRoom(r) { const dist = String(r.district || ''); return { id: String(r.id || ''), code: String(r.code || ''), title: normalizeRoomTitle(r.title, dist), district: dist, publicAddress: String(r.publicAddress || r.public_address || ''), price: Number(r.price) || 0, area: Number(r.area) || 25, type: String(r.type || 'Studio'), availableCount: Number(r.availableCount ?? r.available_count) || 1, active: Boolean(r.active), lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150, images: Array.isArray(r.images) ? r.images : [], videoUrl: String(r.videoUrl || r.video_url || ''), fees: r.fees || {}, elevator: Boolean(r.elevator), balcony: Boolean(r.balcony), noOwner: Boolean(r.noOwner ?? r.no_owner), pet: Boolean(r.pet), ev: Boolean(r.ev), furniture: String(r.furniture || ''), desc: String(r.desc || r.description || ''), views: Math.max(0, Number(r.views) || 0), lastCheckedAt: typeof r.lastCheckedAt === 'number' ? r.lastCheckedAt : (Date.parse(r.last_checked_at) || Date.parse(r.created_at) || (typeof r.createdAt === 'number' ? r.createdAt : 0)), createdAt: typeof r.createdAt === 'number' ? r.createdAt : (Date.parse(r.created_at) || 0) }; }
-function renderWatermarkOverlayHtml(rawCfg, isDataUrl) { const cfg = normalizeWatermarkConfig(rawCfg); if (!cfg.enabled || isDataUrl) return ''; const sl = cfg.logoEnabled ? sanitizeUrl(cfg.logoDataUrl, true) : ''; const txt = cfg.textEnabled ? String(cfg.text || '').trim() : ''; if (!sl && !txt) return ''; const pos = { 'top-left': 'items-start justify-start', 'top-right': 'items-start justify-end', 'bottom-left': 'items-end justify-start', 'bottom-right': 'items-end justify-end', 'center': 'items-center justify-center' }; const lCls = `wm-size-${cfg.logoSize}`, tCls = `wm-size-${cfg.textSize}`; const buildLogo = (withOp) => `<div class="wm-logo-only ${lCls}"${withOp ? ` style="opacity:${cfg.logoOpacity}"` : ''}><img src="${escapeHtml(sl)}" alt="logo"></div>`; const buildText = (withOp) => `<div class="wm-badge ${tCls}"${withOp ? ` style="opacity:${cfg.textOpacity}"` : ''}><span>${escapeHtml(txt)}</span></div>`; if (sl && txt && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled') return `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['bottom-right']} flex-wrap">${buildLogo(true)}${buildText(true)}</div>`; let html = ''; if (sl) html += cfg.logoPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.logoOpacity}"><div class="wm-tiled">${Array(8).fill(`<img class="${lCls}" src="${escapeHtml(sl)}" alt="logo">`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['top-left']}" style="opacity:${cfg.logoOpacity}">${buildLogo(false)}</div>`; if (txt) html += cfg.textPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.textOpacity}"><div class="wm-tiled">${Array(8).fill(`<span class="${tCls}">${escapeHtml(txt)}</span>`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.textPosition] || pos['bottom-right']}" style="opacity:${cfg.textOpacity}">${buildText(false)}</div>`; return html; }
+function renderWatermarkOverlayHtml(rawCfg, isDataUrl) { const cfg = normalizeWatermarkConfig(rawCfg); if (!cfg.enabled || isDataUrl) return ''; const sl = cfg.logoEnabled ? sanitizeUrl(cfg.logoDataUrl, true) : ''; const txt = cfg.textEnabled ? String(cfg.text || '').trim() : ''; if (!sl && !txt) return ''; const pos = { 'top-left': 'items-start justify-start', 'top-right': 'items-start justify-end', 'bottom-left': 'items-end justify-start', 'bottom-right': 'items-end justify-end', 'center': 'items-center justify-center' }; const lCls = `wm-size-${cfg.logoSize}`, tCls = `wm-size-${cfg.textSize}`; const buildLogo = (withOp) => `<div class="wm-logo-only ${lCls}"${withOp ? ` style="opacity:${cfg.logoOpacity}"` : ''}><img src="${escapeHtml(sl)}" alt="logo"></div>`; const buildText = (withOp) => `<div class="wm-badge ${tCls}"${withOp ? ` style="opacity:${cfg.textOpacity}"` : ''}><span>${escapeHtml(txt)}</span></div>`; if (sl && txt && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled') return `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['bottom-right']}"><div class="inline-flex items-center gap-1.5 flex-wrap">${buildLogo(true)}${buildText(true)}</div></div>`; let html = ''; if (sl) html += cfg.logoPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.logoOpacity}"><div class="wm-tiled">${Array(8).fill(`<img class="${lCls}" src="${escapeHtml(sl)}" alt="logo">`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['top-left']}" style="opacity:${cfg.logoOpacity}">${buildLogo(false)}</div>`; if (txt) html += cfg.textPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.textOpacity}"><div class="wm-tiled">${Array(8).fill(`<span class="${tCls}">${escapeHtml(txt)}</span>`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.textPosition] || pos['bottom-right']}" style="opacity:${cfg.textOpacity}">${buildText(false)}</div>`; return html; }
+const wmBakedCache = new Map();
+const wmLogoImgCache = new Map();
+function loadWatermarkLogoImage(logoDataUrl) {
+    if (!logoDataUrl) return Promise.resolve(null);
+    if (wmLogoImgCache.has(logoDataUrl)) return wmLogoImgCache.get(logoDataUrl);
+    const p = new Promise((resolve) => {
+        const lImg = new Image();
+        lImg.onload = () => resolve(lImg);
+        lImg.onerror = () => resolve(null);
+        lImg.src = logoDataUrl;
+    });
+    wmLogoImgCache.set(logoDataUrl, p);
+    return p;
+}
+async function drawWatermarkOnCanvas(ctx, w, h, rawCfg) {
+    const cfg = normalizeWatermarkConfig(rawCfg);
+    const useLogo = cfg.enabled && cfg.logoEnabled && !!cfg.logoDataUrl;
+    const cleanText = cfg.enabled && cfg.textEnabled ? String(cfg.text || '').trim() : '';
+    if (!useLogo && !cleanText) return;
+    const logoImg = useLogo ? await loadWatermarkLogoImage(cfg.logoDataUrl) : null;
+    const sizeScale = { sm: 0.75, md: 1, lg: 1.35 };
+    const calcBoxPos = (pos, bw, bh, margin) => {
+        if (pos === 'top-left') return { x: margin, y: margin };
+        if (pos === 'top-right') return { x: w - bw - margin, y: margin };
+        if (pos === 'bottom-left') return { x: margin, y: h - bh - margin };
+        if (pos === 'center') return { x: (w - bw) / 2, y: (h - bh) / 2 };
+        return { x: w - bw - margin, y: h - bh - margin };
+    };
+    const margin = 14;
+    const sameCorner = Boolean(logoImg && cleanText && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled');
+    const logoH = logoImg ? Math.max(48, Math.round(w * 0.14 * (sizeScale[cfg.logoSize] || 1))) : 0;
+    const logoW = logoImg ? Math.round(logoH * (logoImg.width / Math.max(1, logoImg.height))) : 0;
+    const fontSize = cleanText ? Math.max(13, Math.round(w * 0.025 * (sizeScale[cfg.textSize] || 1))) : 0;
+    let textW = 0, boxW = 0, boxH = 0;
+    if (cleanText && cfg.textPosition !== 'tiled') {
+        ctx.font = `800 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+        textW = ctx.measureText(cleanText).width;
+        boxW = textW + 8;
+        boxH = fontSize + 6;
+    }
+    if (logoImg) {
+        ctx.save();
+        ctx.globalAlpha = cfg.logoOpacity;
+        if (cfg.logoPosition === 'tiled') {
+            ctx.translate(w / 2, h / 2);
+            ctx.rotate(-24 * Math.PI / 180);
+            const stepX = Math.max(280, Math.round(w * 0.42));
+            const stepY = Math.max(190, Math.round(h * 0.34));
+            for (let y = -h; y <= h; y += stepY) {
+                const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
+                for (let x = -w - rowShift; x <= w; x += stepX) {
+                    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 4;
+                    ctx.drawImage(logoImg, x - logoW / 2, y - logoH / 2, logoW, logoH);
+                }
+            }
+        } else {
+            const pos = calcBoxPos(cfg.logoPosition, logoW, logoH, margin);
+            let lx = pos.x;
+            if (sameCorner) {
+                if (cfg.logoPosition === 'bottom-right' || cfg.logoPosition === 'top-right') lx = Math.max(margin, pos.x - boxW - 8);
+                else if (cfg.logoPosition === 'center') lx = Math.max(margin, pos.x - (boxW + 8) / 2);
+            }
+            ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6;
+            ctx.drawImage(logoImg, lx, pos.y, logoW, logoH);
+        }
+        ctx.restore();
+    }
+    if (cleanText) {
+        ctx.save();
+        ctx.globalAlpha = cfg.textOpacity;
+        ctx.font = `800 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 1;
+        if (cfg.textPosition === 'tiled') {
+            ctx.translate(w / 2, h / 2);
+            ctx.rotate(-24 * Math.PI / 180);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const stepX = Math.max(280, Math.round(w * 0.42));
+            const stepY = Math.max(190, Math.round(h * 0.34));
+            for (let y = -h; y <= h; y += stepY) {
+                const rowShift = Math.round(y / stepY) % 2 !== 0 ? Math.round(stepX * 0.5) : 0;
+                for (let x = -w - rowShift; x <= w; x += stepX) {
+                    ctx.fillText(cleanText, x, y);
+                }
+            }
+        } else {
+            const pos = calcBoxPos(cfg.textPosition, boxW, boxH, margin);
+            let bx = pos.x;
+            let by = pos.y + boxH / 2;
+            if (sameCorner) {
+                const logoPos = calcBoxPos(cfg.logoPosition, logoW, logoH, margin);
+                by = logoPos.y + logoH / 2;
+                if (cfg.textPosition === 'top-left' || cfg.textPosition === 'bottom-left') bx = Math.min(w - boxW - margin, pos.x + logoW + 8);
+                else if (cfg.textPosition === 'center') bx = Math.min(w - boxW - margin, pos.x + (logoW + 8) / 2);
+            }
+            ctx.textBaseline = 'middle';
+            ctx.fillText(cleanText, bx + 4, by);
+        }
+        ctx.restore();
+    }
+}
+function getWatermarkCacheKey(src, rawCfg) {
+    const c = normalizeWatermarkConfig(rawCfg);
+    return `${src}|${c.enabled}|${c.logoEnabled}|${c.logoPosition}|${c.logoSize}|${c.logoOpacity}|${c.textEnabled}|${c.text}|${c.textPosition}|${c.textSize}|${c.textOpacity}|${c.logoDataUrl ? c.logoDataUrl.length : 0}`;
+}
+function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
+    if (!imgEl) return;
+    const origSrc = imgEl.dataset.wmOrig || imgEl.getAttribute('src') || '';
+    if (!origSrc || origSrc.startsWith('data:') || origSrc.startsWith('blob:') || origSrc === window.FALLBACK_ROOM_IMG) return;
+    const cfg = normalizeWatermarkConfig(rawCfg);
+    const hasLogo = cfg.enabled && cfg.logoEnabled && !!cfg.logoDataUrl;
+    const hasText = cfg.enabled && cfg.textEnabled && !!String(cfg.text || '').trim();
+    if (!hasLogo && !hasText) return;
+    imgEl.dataset.wmOrig = origSrc;
+    const key = getWatermarkCacheKey(origSrc, cfg);
+    const findOverlay = () => overlayEl || (imgEl.parentElement && imgEl.parentElement.querySelector('.wm-overlay'));
+    const applyBaked = (bakedUrl) => {
+        if (!imgEl.isConnected || imgEl.dataset.wmOrig !== origSrc) return;
+        imgEl.src = bakedUrl;
+        const ov = findOverlay();
+        if (ov) {
+            if (ov.id) ov.innerHTML = '';
+            else ov.style.display = 'none';
+        }
+    };
+    if (wmBakedCache.has(key)) return applyBaked(wmBakedCache.get(key));
+    const probe = new Image();
+    probe.crossOrigin = 'anonymous';
+    probe.onload = async () => {
+        try {
+            const maxDim = 1200;
+            let w = probe.naturalWidth || probe.width, h = probe.naturalHeight || probe.height;
+            if (!w || !h) return;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio); h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(probe, 0, 0, w, h);
+            await drawWatermarkOnCanvas(ctx, w, h, cfg);
+            const saveUrl = (url) => {
+                if (!url) return;
+                wmBakedCache.set(key, url);
+                applyBaked(url);
+            };
+            if (canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                    if (blob) saveUrl(URL.createObjectURL(blob));
+                    else { try { saveUrl(canvas.toDataURL('image/jpeg', 0.88)); } catch {} }
+                }, 'image/webp', 0.88);
+            } else {
+                saveUrl(canvas.toDataURL('image/jpeg', 0.88));
+            }
+        } catch {}
+    };
+    probe.src = origSrc;
+}
+function bakeAllWatermarksIn(container, rawCfg) {
+    if (!container) return;
+    container.querySelectorAll('img[data-wm-bake]').forEach(el => bakeWatermarkToImgEl(el, rawCfg));
+}
 function waitForTurnstile(timeoutMs = 12000) {
 if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve(window.turnstile);
 return new Promise((resolve, reject) => {
@@ -743,11 +910,13 @@ const nextSrc = pool[next];
 img.dataset.cardIdx = String(next);
 const wrap = img.parentElement;
 if (!wrap) { img.src = nextSrc; scheduleNext(); return; }
+const nextKey = getWatermarkCacheKey(nextSrc, watermarkConfig);
+const cachedNext = wmBakedCache.get(nextKey);
 const pre = new Image();
 pre.onload = () => {
 if (!img.isConnected) return;
 const overlay = document.createElement('img');
-overlay.src = nextSrc;
+overlay.src = cachedNext || nextSrc;
 overlay.alt = img.alt || '';
 overlay.draggable = false;
 overlay.className = 'absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500 ease-in-out pointer-events-none z-[1] group-hover:scale-105';
@@ -757,7 +926,11 @@ overlay.classList.remove('opacity-0');
 overlay.classList.add('opacity-100');
 }));
 setTimeout(() => {
-if (img.isConnected) img.src = nextSrc;
+if (img.isConnected) {
+img.dataset.wmOrig = nextSrc;
+img.src = cachedNext || nextSrc;
+if (!cachedNext) bakeWatermarkToImgEl(img, watermarkConfig);
+}
 overlay.remove();
 scheduleNext();
 }, 520);
@@ -1068,7 +1241,7 @@ window.addEventListener('storage', (ev) => {
 if (ev.key === STORAGE_KEYS.rooms && !isHttpHosted) poll();
 });
 }
-function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const visibleSavedIds = getVisibleSavedIds(); const sb = document.getElementById('savedCountBadge'); sb.textContent = visibleSavedIds.length; sb.classList.toggle('hidden', !visibleSavedIds.length); const snb = document.getElementById('savedNavBtn'); snb.classList.toggle('bg-rose-600', onlySavedMode); snb.classList.toggle('border-rose-700', onlySavedMode); snb.classList.toggle('bg-brand-700', !onlySavedMode); snb.classList.toggle('border-brand-900', !onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${visibleSavedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); updateCompareUI(); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); clearCardImageSlideshow(); if (viewMode === 'map') updateMainMapMarkers(list); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const pool = (Array.isArray(r.images) ? r.images.slice(0, 3) : []).map(u => optimizeImageUrl(u, 'card')).filter(Boolean); if (!pool.length) pool.push(window.FALLBACK_ROOM_IMG); const img = pool[0] || window.FALLBACK_ROOM_IMG, sid = safeAttrId(r.id), sv = savedIds.includes(r.id), cmp = compareIds.includes(r.id), views = getDisplayedRoomViews(r); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border ${cmp ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200'} hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" alt="${escapeHtml(r.title)}" data-card-imgs="${escapeHtml(JSON.stringify(pool))}" data-card-idx="0" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" draggable="false" oncontextmenu="return false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, String(img).startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button aria-label="${sv ? 'Bỏ lưu phòng' : 'Lưu phòng'} ${escapeHtml(r.code)}" onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-600' : 'fa-regular text-slate-700'} fa-heart text-sm" aria-hidden="true"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div><span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-semibold z-10 inline-flex items-center gap-1"><i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span data-view-count="${sid}">${views.toLocaleString('vi-VN')}</span></span></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-600 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-700 mr-1" aria-hidden="true"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 space-y-2"><div class="flex justify-between text-[11px] font-semibold text-slate-700"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div><button type="button" onclick="event.stopPropagation();toggleCompareRoom('${sid}')" class="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${cmp ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 hover:bg-brand-50 text-slate-800 hover:text-brand-700'}"><i class="fa-solid ${cmp ? 'fa-check' : 'fa-scale-balanced'}" aria-hidden="true"></i><span>${cmp ? 'Đã chọn so sánh' : 'So sánh phòng này'}</span></button></div></div></article>`; }).join(''); startCardImageSlideshow(); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-700 text-white' : 'border bg-white text-slate-800'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
+function applyFilters() { const list = getFilteredRooms(), avail = list.reduce((s, r) => s + (r.availableCount || 1), 0); document.getElementById('resultCountText').innerHTML = `Tìm thấy <b class="text-slate-900">${list.length}</b> tòa nhà (<b class="text-brand-700">${avail}</b> phòng trống)`; const visibleSavedIds = getVisibleSavedIds(); const sb = document.getElementById('savedCountBadge'); sb.textContent = visibleSavedIds.length; sb.classList.toggle('hidden', !visibleSavedIds.length); const snb = document.getElementById('savedNavBtn'); snb.classList.toggle('bg-rose-600', onlySavedMode); snb.classList.toggle('border-rose-700', onlySavedMode); snb.classList.toggle('bg-brand-700', !onlySavedMode); snb.classList.toggle('border-brand-900', !onlySavedMode); document.getElementById('savedBanner').classList.toggle('hidden', !onlySavedMode); document.getElementById('savedBannerText').textContent = `Bạn đang xem ${visibleSavedIds.length} phòng đã lưu`; const hasFilter = Boolean((document.getElementById('searchInput').value || '').trim() || document.getElementById('districtFilter').value || document.getElementById('priceFilter').value || document.getElementById('typeFilter').value || onlySavedMode || nearMeActive || Object.values(quickChips).some(Boolean)); document.getElementById('resetChipsBtn').classList.toggle('hidden', !hasFilter); updateCompareUI(); const grid = document.getElementById('roomsGrid'), empty = document.getElementById('emptyState'); if (!list.length) { grid.innerHTML = ''; document.getElementById('clientPagination').innerHTML = ''; empty.classList.remove('hidden'); clearCardImageSlideshow(); if (viewMode === 'map') updateMainMapMarkers(list); return; } empty.classList.add('hidden'); const ps = window.innerWidth < 640 ? 8 : 12, tp = Math.max(1, Math.ceil(list.length / ps)); if (clientPage > tp) clientPage = tp; const items = list.slice((clientPage - 1) * ps, clientPage * ps); grid.innerHTML = items.map((r, idx) => { const pool = (Array.isArray(r.images) ? r.images.slice(0, 3) : []).map(u => optimizeImageUrl(u, 'card')).filter(Boolean); if (!pool.length) pool.push(window.FALLBACK_ROOM_IMG); const img = pool[0] || window.FALLBACK_ROOM_IMG, sid = safeAttrId(r.id), sv = savedIds.includes(r.id), cmp = compareIds.includes(r.id), views = getDisplayedRoomViews(r); return `<article onclick="openDetailModal('${sid}')" class="room-card group bg-white rounded-2xl border ${cmp ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200'} hover:border-brand-400 hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col"><div class="relative aspect-[4/3] bg-slate-100 overflow-hidden"><img src="${escapeHtml(img)}" data-wm-bake="1" alt="${escapeHtml(r.title)}" data-card-imgs="${escapeHtml(JSON.stringify(pool))}" data-card-idx="0" ${idx < 2 ? 'loading="eager"' : 'loading="lazy"'} decoding="async" draggable="false" oncontextmenu="return false" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">${renderWatermarkOverlayHtml(watermarkConfig, String(img).startsWith('data:'))}<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-extrabold z-10">${escapeHtml(r.code)}</span><button aria-label="${sv ? 'Bỏ lưu phòng' : 'Lưu phòng'} ${escapeHtml(r.code)}" onclick="event.stopPropagation();toggleSaveRoom('${sid}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 shadow flex items-center justify-center z-10"><i class="${sv ? 'fa-solid text-rose-600' : 'fa-regular text-slate-700'} fa-heart text-sm" aria-hidden="true"></i></button><div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-brand-700/95 text-white font-extrabold text-xs z-10">${formatPrice(r.price)}</div><span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-semibold z-10 inline-flex items-center gap-1"><i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span data-view-count="${sid}">${views.toLocaleString('vi-VN')}</span></span></div><div class="p-3.5 flex-1 flex flex-col justify-between gap-2"><div><h3 class="font-bold text-slate-900 text-sm line-clamp-2">${escapeHtml(r.title)}</h3><div class="text-xs text-slate-600 mt-1 line-clamp-1"><i class="fa-solid fa-location-dot text-brand-700 mr-1" aria-hidden="true"></i>${escapeHtml(r.publicAddress)}, ${escapeHtml(r.district)}</div></div><div class="pt-2 border-t border-slate-100 space-y-2"><div class="flex justify-between text-[11px] font-semibold text-slate-700"><span>${r.area} m² • ${escapeHtml(r.type)}</span><span class="text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">Trống ${r.availableCount}</span></div><button type="button" onclick="event.stopPropagation();toggleCompareRoom('${sid}')" class="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${cmp ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 hover:bg-brand-50 text-slate-800 hover:text-brand-700'}"><i class="fa-solid ${cmp ? 'fa-check' : 'fa-scale-balanced'}" aria-hidden="true"></i><span>${cmp ? 'Đã chọn so sánh' : 'So sánh phòng này'}</span></button></div></div></article>`; }).join(''); bakeAllWatermarksIn(grid, watermarkConfig); startCardImageSlideshow(); let ph = ''; if (tp > 1) for (let i = 1; i <= tp; i++) if (i === 1 || i === tp || Math.abs(i - clientPage) <= 2) ph += `<button onclick="clientPage=${i};applyFilters();window.scrollTo({top:0,behavior:'smooth'})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${i === clientPage ? 'bg-brand-700 text-white' : 'border bg-white text-slate-800'}">${i}</button>`; document.getElementById('clientPagination').innerHTML = ph; if (viewMode === 'map') updateMainMapMarkers(list); }
 let mapAutoExpandTimer = null;
 function scheduleMapAutoExpand(retries = 6) {
 clearTimeout(mapAutoExpandTimer);
@@ -1172,11 +1345,11 @@ function renderDetailSuggestions(room) {
     grid.innerHTML = html;
 }
 function openDetailModal(id) { const r = rooms.find(x => x.id === id); if (!r) return; currentDetailRoom = r; currentDetailImgIdx = 0; detailSuggestionsExpanded = false; recordRoomView(r); document.getElementById('detailCodeBadge').textContent = r.code; document.getElementById('detailTitle').textContent = r.title; const drt = document.getElementById('detailRightTitle'); if (drt) drt.textContent = r.title; const drc = document.getElementById('detailRightCode'); if (drc) drc.textContent = r.code; const drd = document.getElementById('detailRightDistrict'); if (drd) drd.textContent = r.district; document.getElementById('detailPrice').textContent = formatPrice(r.price); document.getElementById('detailArea').textContent = `${r.area} m²`; document.getElementById('detailType').textContent = r.type; document.getElementById('detailAvail').textContent = `Còn ${r.availableCount} phòng`; document.getElementById('detailAddress').textContent = `${r.publicAddress}, ${r.district}, Hà Nội`; const viewsStr = getDisplayedRoomViews(r).toLocaleString('vi-VN'); const dv = document.getElementById('detailViews'); if (dv) { dv.dataset.viewCount = r.id; dv.textContent = viewsStr; } const drv = document.getElementById('detailRightViews'); if (drv) drv.textContent = viewsStr; document.getElementById('detailDesc').textContent = r.desc; const f = r.fees || {}; document.getElementById('detailFeesList').innerHTML = `<div class="p-2 rounded-xl bg-slate-50">Điện: <b>${escapeHtml(f.elec || '3.8k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Nước: <b>${escapeHtml(f.water || '30k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Mạng: <b>${escapeHtml(f.internet || '100k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Dịch vụ: <b>${escapeHtml(f.service || '150k')}</b></div>`; const tags = [r.elevator && 'Thang máy', r.balcony && 'Ban công', r.noOwner && 'Không chung chủ', r.pet && 'Nuôi pet', r.ev && 'Nhận xe điện'].filter(Boolean); document.getElementById('detailAmenitiesList').innerHTML = tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold">${escapeHtml(t)}</span>`).join(''); document.getElementById('tabMediaVideo').classList.toggle('hidden', !r.videoUrl); switchDetailMedia('photos'); const imgs = r.images.length ? r.images : [window.FALLBACK_ROOM_IMG]; document.getElementById('detailPhotoCount').textContent = imgs.length; document.getElementById('detailThumbs').innerHTML = imgs.map((s, i) => `<img src="${escapeHtml(optimizeImageUrl(s, 'card'))}" onclick="currentDetailImgIdx=${i};renderDetailImage()" class="w-16 h-12 object-cover rounded-lg cursor-pointer border-2 shrink-0 transition">`).join(''); renderDetailImage(); renderDetailSuggestions(r); updateDetailSaveBtn(); updateDetailCompareBtn(); const modalBody = document.getElementById('detailModalBody'); if (modalBody) modalBody.scrollTop = 0; document.getElementById('detailModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; ensureLeafletLoaded().then(() => setTimeout(() => { if (!detailMiniMap) { detailMiniMap = L.map('detailMiniMap', { preferCanvas: true }).setView([r.lat, r.lng], 15); L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=vi', { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '&copy; Google Maps' }).addTo(detailMiniMap); } detailMiniMap.eachLayer(l => { if (l instanceof L.Marker) detailMiniMap.removeLayer(l); }); detailMiniMap.setView([r.lat, r.lng], 15); L.marker([r.lat, r.lng]).addTo(detailMiniMap); detailMiniMap.invalidateSize(); }, 150)); }
-function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); document.getElementById('detailMainImg').src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; document.getElementById('detailWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); const thumbs = document.querySelectorAll('#detailThumbs img'); thumbs.forEach((el, idx) => { const active = idx === currentDetailImgIdx; el.style.borderColor = active ? '#0f766e' : 'transparent'; el.style.opacity = active ? '1' : '0.72'; if (active && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }); }
+function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); const mainImg = document.getElementById('detailMainImg'); mainImg.dataset.wmOrig = src; mainImg.src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; const wmLayer = document.getElementById('detailWatermarkLayer'); wmLayer.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); bakeWatermarkToImgEl(mainImg, watermarkConfig, wmLayer); const thumbs = document.querySelectorAll('#detailThumbs img'); thumbs.forEach((el, idx) => { const active = idx === currentDetailImgIdx; el.style.borderColor = active ? '#0f766e' : 'transparent'; el.style.opacity = active ? '1' : '0.72'; if (active && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }); }
 function stepDetailImage(d) { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG]; currentDetailImgIdx = (currentDetailImgIdx + d + imgs.length) % imgs.length; renderDetailImage(); }
 function switchDetailMedia(t) { const p = t === 'photos'; document.getElementById('tabMediaPhotos').className = p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'; document.getElementById('tabMediaVideo').className = !p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : (currentDetailRoom?.videoUrl ? 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900' : 'hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'); document.getElementById('detailPhotoWrap').classList.toggle('hidden', !p); document.getElementById('detailThumbs').classList.toggle('hidden', !p); const vw = document.getElementById('detailVideoWrap'); vw.classList.toggle('hidden', p); if (!p && currentDetailRoom?.videoUrl) { const u = sanitizeUrl(currentDetailRoom.videoUrl, false), yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); vw.innerHTML = yt ? `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>` : `<video src="${escapeHtml(u)}" controls autoplay class="w-full h-full"></video>`; } else vw.innerHTML = ''; }
 function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); document.getElementById('detailVideoWrap').innerHTML = ''; if (document.getElementById('compareModal').classList.contains('hidden')) document.body.style.overflow = ''; currentDetailRoom = null; }
-function openLightbox(i) { currentDetailImgIdx = i || 0; const src = optimizeImageUrl(currentDetailRoom.images[currentDetailImgIdx] || window.FALLBACK_ROOM_IMG, 'detail'); document.getElementById('lightboxImg').src = src; document.getElementById('lightboxCounter').textContent = `${currentDetailImgIdx + 1} / ${currentDetailRoom.images.length || 1}`; document.getElementById('lbWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); document.getElementById('lightboxModal').classList.remove('hidden'); }
+function openLightbox(i) { currentDetailImgIdx = i || 0; const src = optimizeImageUrl(currentDetailRoom.images[currentDetailImgIdx] || window.FALLBACK_ROOM_IMG, 'detail'); const lbImg = document.getElementById('lightboxImg'); lbImg.dataset.wmOrig = src; lbImg.src = src; document.getElementById('lightboxCounter').textContent = `${currentDetailImgIdx + 1} / ${currentDetailRoom.images.length || 1}`; const lbWm = document.getElementById('lbWatermarkLayer'); lbWm.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); bakeWatermarkToImgEl(lbImg, watermarkConfig, lbWm); document.getElementById('lightboxModal').classList.remove('hidden'); }
 function stepLightbox(d) { stepDetailImage(d); openLightbox(currentDetailImgIdx); }
 function closeLightbox() { document.getElementById('lightboxModal').classList.add('hidden'); }
 function copyCurrentRoomLink() { if (currentDetailRoom) { copyText(getRoomShareUrl(currentDetailRoom.code)); showToast('Đã sao chép link phòng!'); } }
