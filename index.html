@@ -65,17 +65,17 @@ img.src = window.FALLBACK_ROOM_IMG;
         @keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 104, 255, 0.38); } 50% { box-shadow: 0 0 0 8px rgba(0, 104, 255, 0); } }
         .zalo-pulse { animation: softPulse 2.4s infinite; }
         .wm-overlay { pointer-events: none; position: absolute; inset: 0; overflow: hidden; display: flex; padding: 8px; z-index: 5; gap: 6px; }
-        .wm-badge { display: inline-flex; align-items: center; gap: 5px; background: transparent; color: #fff; padding: 2px 4px; font-size: 11px; font-weight: 800; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.78), 0 0 2px rgba(0, 0, 0, 0.55); white-space: nowrap; }
-        .wm-badge.wm-size-sm { font-size: 10px; padding: 1px 3px; }
-        .wm-badge.wm-size-lg { font-size: 14px; padding: 3px 6px; }
+        .wm-badge { display: inline-flex; align-items: center; gap: 5px; background: transparent; color: #fff; padding: 3px 8px; font-size: 28px; font-weight: 800; line-height: 1.1; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+        .wm-badge.wm-size-sm { font-size: 22px; padding: 2px 6px; }
+        .wm-badge.wm-size-lg { font-size: 36px; padding: 4px 10px; }
         .wm-logo-only { display: inline-flex; align-items: center; justify-content: center; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)); }
         .wm-logo-only img { height: 68px; width: auto; object-fit: contain; border-radius: 4px; }
         .wm-logo-only.wm-size-sm img { height: 48px; }
         .wm-logo-only.wm-size-lg img { height: 92px; }
         .wm-tiled { position: absolute; inset: -30%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 28px; transform: rotate(-24deg); pointer-events: none; }
-        .wm-tiled span { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65); text-shadow: 0 1px 3px rgba(0,0,0,0.55); white-space: nowrap; }
-        .wm-tiled span.wm-size-sm { font-size: 9px; }
-        .wm-tiled span.wm-size-lg { font-size: 14px; }
+        .wm-tiled span { font-size: 26px; font-weight: 800; color: rgba(255,255,255,0.68); text-shadow: 0 2px 5px rgba(0,0,0,0.6); white-space: nowrap; }
+        .wm-tiled span.wm-size-sm { font-size: 20px; }
+        .wm-tiled span.wm-size-lg { font-size: 34px; }
         .wm-tiled img { height: 56px; width: auto; object-fit: contain; opacity: 0.78; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
         .wm-tiled img.wm-size-sm { height: 40px; }
         .wm-tiled img.wm-size-lg { height: 76px; }
@@ -564,7 +564,7 @@ async function drawWatermarkOnCanvas(ctx, w, h, rawCfg) {
     const sameCorner = Boolean(logoImg && cleanText && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled');
     const logoH = logoImg ? Math.max(48, Math.round(w * 0.14 * (sizeScale[cfg.logoSize] || 1))) : 0;
     const logoW = logoImg ? Math.round(logoH * (logoImg.width / Math.max(1, logoImg.height))) : 0;
-    const fontSize = cleanText ? Math.max(13, Math.round(w * 0.025 * (sizeScale[cfg.textSize] || 1))) : 0;
+    const fontSize = cleanText ? Math.max(30, Math.round(w * 0.062 * (sizeScale[cfg.textSize] || 1))) : 0;
     let textW = 0, boxW = 0, boxH = 0;
     if (cleanText && cfg.textPosition !== 'tiled') {
         ctx.font = `800 ${fontSize}px "Be Vietnam Pro", sans-serif`;
