@@ -101,6 +101,7 @@ img.src = window.FALLBACK_ROOM_IMG;
         }
         .shake-2s { animation: needRoomShake 2s ease-in-out infinite; }
         #detailRightHeader { display: none; }
+        #detailDesktopCta { display: none; }
         #detailRightCol { margin-top: 1.25rem; }
         #detailSuggestionsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .detail-suggest-card {
@@ -135,6 +136,8 @@ img.src = window.FALLBACK_ROOM_IMG;
             }
             #detailRightCol { margin-top: 0; }
             #detailRightHeader { display: block; }
+            #detailDesktopCta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            #detailMobileFooter { display: none !important; }
             #detailGalleryRow { display: flex; gap: 12px; align-items: flex-start; }
             #detailThumbs {
                 order: -1;
@@ -358,6 +361,10 @@ img.src = window.FALLBACK_ROOM_IMG;
                         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Loại phòng</div><div id="detailType" class="text-base font-bold text-slate-800 mt-0.5">Studio</div></div>
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Tình trạng</div><div id="detailAvail" class="text-base font-bold text-emerald-800 mt-0.5">Còn 2 phòng</div></div>
                     </div>
+                    <div id="detailDesktopCta">
+                        <button onclick="contactCurrentRoom('zalo')" class="py-3 px-4 rounded-2xl bg-[#0068FF] hover:bg-[#0055d4] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]"><i class="fa-solid fa-comment-dots text-base"></i><span>Nhắn Zalo ngay</span></button>
+                        <button onclick="contactCurrentRoom('messenger')" class="py-3 px-4 rounded-2xl bg-gradient-to-r from-[#0084FF] to-[#A033FF] hover:brightness-110 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]"><i class="fa-brands fa-facebook-messenger text-base"></i><span>Nhắn Messenger</span></button>
+                    </div>
                     <div id="detailSuggestionsSection" class="space-y-2.5">
                         <div class="flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2"><i class="fa-solid fa-house-chimney text-brand-600"></i> Gợi ý các phòng</h3>
@@ -371,7 +378,7 @@ img.src = window.FALLBACK_ROOM_IMG;
                     </div>
                 </div>
             </div>
-            <div class="p-3.5 sm:px-6 border-t border-slate-200 bg-white grid grid-cols-2 gap-2.5">
+            <div id="detailMobileFooter" class="p-3.5 sm:px-6 border-t border-slate-200 bg-white grid grid-cols-2 gap-2.5">
                 <button onclick="contactCurrentRoom('zalo')" class="py-3 px-4 rounded-2xl bg-[#0068FF] hover:bg-[#0055d4] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]"><i class="fa-solid fa-comment-dots text-base"></i><span>Nhắn Zalo ngay</span></button>
                 <button onclick="contactCurrentRoom('messenger')" class="py-3 px-4 rounded-2xl bg-gradient-to-r from-[#0084FF] to-[#A033FF] hover:brightness-110 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]"><i class="fa-brands fa-facebook-messenger text-base"></i><span>Nhắn Messenger</span></button>
             </div>
