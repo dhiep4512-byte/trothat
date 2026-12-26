@@ -2660,9 +2660,9 @@ async function reloadAllData() {
         telegramConfig = { ...telegramConfig, ...loadFromStorage(STORAGE_KEYS.telegram, {}) };
     }
     updateAdminHeaderBadges();
-    renderAdminRooms();
-    renderAdminLeads();
-    renderAnalyticsTab();
+    if (currentAdminTab === 'rooms') renderAdminRooms();
+    else if (currentAdminTab === 'leads') renderAdminLeads();
+    else if (currentAdminTab === 'analytics') renderAnalyticsTab();
 }
 
 function handleRefreshOrReset() {
@@ -2671,7 +2671,9 @@ function handleRefreshOrReset() {
 }
 
 /* ===================== CHUYỂN TAB & PHÂN TRANG ===================== */
+let currentAdminTab = 'rooms';
 function switchAdminTab(tab) {
+    currentAdminTab = tab;
     ['rooms', 'leads', 'analytics', 'logo', 'contact', 'deploy'].forEach(t => {
         document.getElementById('adminTab_' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('adminTabBtn_' + t);
@@ -2781,8 +2783,12 @@ function renderAdminRooms() {
     if (adminPage > totalPages) adminPage = totalPages;
     const items = filtered.slice((adminPage - 1) * pageSize, adminPage * pageSize);
 
+    const isMobileView = window.innerWidth < 768;
     const tbody = document.getElementById('adminRoomsTableBody');
-    tbody.innerHTML = items.length ? items.map(r => {
+    const mob = document.getElementById('adminRoomsMobileList');
+    if (!isMobileView) {
+        mob.innerHTML = '';
+        tbody.innerHTML = items.length ? items.map(r => {
         const imgSrc = optimizeThumbUrl((r.images && r.images[0]) ? r.images[0] : window.FALLBACK_ROOM_IMG);
         const sid = safeAttrId(r.id);
         const isPending = !!r.pendingPublish;
@@ -2876,9 +2882,9 @@ function renderAdminRooms() {
             </td>
         </tr>`;
     }).join('') : `<tr><td colspan="8" class="p-10 text-center text-sm text-slate-400">Chưa có phòng nào khớp bộ lọc.</td></tr>`;
-
-    const mob = document.getElementById('adminRoomsMobileList');
-    mob.innerHTML = items.map(r => {
+    } else {
+        tbody.innerHTML = '';
+        mob.innerHTML = items.map(r => {
         const imgSrc = optimizeThumbUrl((r.images && r.images[0]) ? r.images[0] : window.FALLBACK_ROOM_IMG);
         const sid = safeAttrId(r.id);
         const isPending = !!r.pendingPublish;
@@ -2928,6 +2934,7 @@ function renderAdminRooms() {
             </div>
         </div>`;
     }).join('');
+    }
 
     updateBulkActionBar();
     renderPagination(document.getElementById('adminPagination'), adminPage, totalPages, (p) => {
@@ -2936,6 +2943,18 @@ function renderAdminRooms() {
         renderAdminRooms();
     });
 }
+let lastAdminIsMobile = window.innerWidth < 768;
+let adminResizeTimer = null;
+window.addEventListener('resize', () => {
+    clearTimeout(adminResizeTimer);
+    adminResizeTimer = setTimeout(() => {
+        const nowMobile = window.innerWidth < 768;
+        if (nowMobile !== lastAdminIsMobile) {
+            lastAdminIsMobile = nowMobile;
+            if (currentAdminTab === 'rooms') renderAdminRooms();
+        }
+    }, 180);
+});
 
 function toggleSelectAdminRow(id, checked) {
     if (checked) selectedAdminIds.add(id); else selectedAdminIds.delete(id);
@@ -3032,18 +3051,22 @@ async function bulkPublishRooms() {
     const now = Date.now();
     const isoNow = new Date(now).toISOString();
     if (isLiveMode && supabaseClient) {
-        for (const r of targetRooms) {
-            const nextAvail = Math.max(1, Number(r.availableCount) || 1);
-            const nextFees = (r.fees && typeof r.fees === 'object') ? { ...r.fees } : {};
-            delete nextFees.__pending;
-            const { error } = await supabaseClient.from('rooms_public').update({
-                active: true,
-                available_count: nextAvail,
-                fees: nextFees,
-                last_checked_at: isoNow,
-                created_at: isoNow
-            }).eq('id', r.id);
-            if (error) return showToast(`Lỗi đăng phòng ${r.code}: ` + error.message, 'error');
+        for (let i = 0; i < targetRooms.length; i += 5) {
+            const batch = targetRooms.slice(i, i + 5);
+            const results = await Promise.all(batch.map(r => {
+                const nextAvail = Math.max(1, Number(r.availableCount) || 1);
+                const nextFees = (r.fees && typeof r.fees === 'object') ? { ...r.fees } : {};
+                delete nextFees.__pending;
+                return supabaseClient.from('rooms_public').update({
+                    active: true,
+                    available_count: nextAvail,
+                    fees: nextFees,
+                    last_checked_at: isoNow,
+                    created_at: isoNow
+                }).eq('id', r.id).then(res => ({ code: r.code, error: res.error }));
+            }));
+            const failed = results.find(x => x.error);
+            if (failed) return showToast(`Lỗi đăng phòng ${failed.code}: ` + failed.error.message, 'error');
         }
     }
     targetRooms.forEach(r => {
@@ -3757,7 +3780,38 @@ function renderWatermarkOverlayHtml(rawCfg, isDataUrlImage) {
     return html;
 }
 const wmBakedCache = new Map();
+const WM_CACHE_MAX = 60;
 const wmLogoImgCache = new Map();
+function setWmBakedCache(key, url) {
+    if (wmBakedCache.has(key)) wmBakedCache.delete(key);
+    wmBakedCache.set(key, url);
+    if (wmBakedCache.size > WM_CACHE_MAX) {
+        const oldestKey = wmBakedCache.keys().next().value;
+        const oldestUrl = wmBakedCache.get(oldestKey);
+        wmBakedCache.delete(oldestKey);
+        if (oldestUrl && oldestUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(oldestUrl); } catch {}
+        }
+    }
+}
+const wmBakeQueue = [];
+let wmBakeActive = 0;
+let wmThumbObserver = null;
+function scheduleIdleBake(fn) {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 250 });
+    else setTimeout(fn, 24);
+}
+function pumpWmBakeQueue() {
+    while (wmBakeActive < 2 && wmBakeQueue.length > 0) {
+        const next = wmBakeQueue.shift();
+        if (!next.imgEl.isConnected) continue;
+        wmBakeActive++;
+        next.run().finally(() => {
+            wmBakeActive--;
+            if (wmBakeQueue.length > 0) scheduleIdleBake(pumpWmBakeQueue);
+        });
+    }
+}
 function loadWatermarkLogoImage(logoDataUrl) {
     if (!logoDataUrl) return Promise.resolve(null);
     if (wmLogoImgCache.has(logoDataUrl)) return wmLogoImgCache.get(logoDataUrl);
@@ -3869,7 +3923,7 @@ function getWatermarkCacheKey(src, rawCfg) {
     const c = normalizeWatermarkConfig(rawCfg);
     return `${src}|${c.enabled}|${c.logoEnabled}|${c.logoPosition}|${c.logoSize}|${c.logoOpacity}|${c.textEnabled}|${c.text}|${c.textPosition}|${c.textSize}|${c.textOpacity}|${c.logoDataUrl ? c.logoDataUrl.length : 0}`;
 }
-function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
+function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl, priority = false) {
     if (!imgEl) return;
     const origSrc = imgEl.dataset.wmOrig || imgEl.getAttribute('src') || '';
     if (!origSrc || origSrc.startsWith('data:') || origSrc.startsWith('blob:') || origSrc === window.FALLBACK_ROOM_IMG) return;
@@ -3878,7 +3932,8 @@ function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
     const hasText = cfg.enabled && cfg.textEnabled && !!String(cfg.text || '').trim();
     if (!hasLogo && !hasText) return;
     imgEl.dataset.wmOrig = origSrc;
-    const key = getWatermarkCacheKey(origSrc, cfg);
+    const isThumb = imgEl.hasAttribute('data-wm-bake');
+    const key = getWatermarkCacheKey(origSrc, cfg) + (isThumb ? '|t' : '|f');
     const findOverlay = () => overlayEl || (imgEl.parentElement && imgEl.parentElement.querySelector('.wm-overlay'));
     const applyBaked = (bakedUrl) => {
         if (!imgEl.isConnected || imgEl.dataset.wmOrig !== origSrc) return;
@@ -3890,49 +3945,80 @@ function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
         }
     };
     if (wmBakedCache.has(key)) return applyBaked(wmBakedCache.get(key));
-    const probe = new Image();
-    probe.crossOrigin = 'anonymous';
-    probe.onload = async () => {
-        try {
-            const maxDim = 1200;
-            let w = probe.naturalWidth || probe.width, h = probe.naturalHeight || probe.height;
-            if (!w || !h) return;
-            if (w > maxDim || h > maxDim) {
-                const ratio = Math.min(maxDim / w, maxDim / h);
-                w = Math.round(w * ratio); h = Math.round(h * ratio);
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(probe, 0, 0, w, h);
-            await drawWatermarkOnCanvas(ctx, w, h, cfg);
-            const saveUrl = (url) => {
-                if (!url) return;
-                wmBakedCache.set(key, url);
-                applyBaked(url);
-            };
-            if (canvas.toBlob) {
-                canvas.toBlob((blob) => {
-                    if (blob) saveUrl(URL.createObjectURL(blob));
-                    else { try { saveUrl(canvas.toDataURL('image/jpeg', 0.88)); } catch {} }
-                }, 'image/webp', 0.88);
-            } else {
-                saveUrl(canvas.toDataURL('image/jpeg', 0.88));
-            }
-        } catch {}
-    };
-    probe.src = origSrc;
+    if (imgEl.dataset.wmQueuedKey === key) return;
+    imgEl.dataset.wmQueuedKey = key;
+    const runTask = () => new Promise((resolve) => {
+        if (!imgEl.isConnected || imgEl.dataset.wmOrig !== origSrc) return resolve();
+        const probe = new Image();
+        probe.crossOrigin = 'anonymous';
+        probe.onload = async () => {
+            try {
+                const maxDim = isThumb ? 500 : 1200;
+                const quality = isThumb ? 0.82 : 0.88;
+                let w = probe.naturalWidth || probe.width, h = probe.naturalHeight || probe.height;
+                if (!w || !h) return resolve();
+                if (w > maxDim || h > maxDim) {
+                    const ratio = Math.min(maxDim / w, maxDim / h);
+                    w = Math.round(w * ratio); h = Math.round(h * ratio);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(probe, 0, 0, w, h);
+                await drawWatermarkOnCanvas(ctx, w, h, cfg);
+                const saveUrl = (url) => {
+                    if (!url) return resolve();
+                    setWmBakedCache(key, url);
+                    applyBaked(url);
+                    resolve();
+                };
+                if (canvas.toBlob) {
+                    canvas.toBlob((blob) => {
+                        if (blob) saveUrl(URL.createObjectURL(blob));
+                        else { try { saveUrl(canvas.toDataURL('image/jpeg', quality)); } catch { resolve(); } }
+                    }, 'image/webp', quality);
+                } else {
+                    saveUrl(canvas.toDataURL('image/jpeg', quality));
+                }
+            } catch { resolve(); }
+        };
+        probe.onerror = () => resolve();
+        probe.src = origSrc;
+    });
+    if (priority) {
+        wmBakeQueue.unshift({ imgEl, run: runTask });
+        pumpWmBakeQueue();
+    } else {
+        wmBakeQueue.push({ imgEl, run: runTask });
+        scheduleIdleBake(pumpWmBakeQueue);
+    }
 }
 function bakeAllWatermarksIn(container, rawCfg) {
     if (!container) return;
-    container.querySelectorAll('img[data-wm-bake]').forEach(el => bakeWatermarkToImgEl(el, rawCfg));
+    if (wmThumbObserver) { wmThumbObserver.disconnect(); wmThumbObserver = null; }
+    const imgs = container.querySelectorAll('img[data-wm-bake]');
+    if (!imgs.length) return;
+    if (typeof IntersectionObserver === 'function') {
+        wmThumbObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const el = entry.target;
+                    wmThumbObserver.unobserve(el);
+                    bakeWatermarkToImgEl(el, rawCfg, null, false);
+                }
+            });
+        }, { rootMargin: '150px 0px' });
+        imgs.forEach(el => wmThumbObserver.observe(el));
+    } else {
+        imgs.forEach(el => bakeWatermarkToImgEl(el, rawCfg, null, false));
+    }
 }
 function compressAndWatermarkFile(file) {
     return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = async () => {
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = async () => {
+            try {
                 const maxDim = 1100;
                 let w = img.width, h = img.height;
                 if (w > maxDim || h > maxDim) {
@@ -3948,10 +4034,15 @@ function compressAndWatermarkFile(file) {
                     const webp = canvas.toDataURL('image/webp', 0.78);
                     resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.8));
                 } catch { resolve(canvas.toDataURL('image/jpeg', 0.8)); }
-            };
-            img.src = e.target.result;
+            } finally {
+                URL.revokeObjectURL(objUrl);
+            }
         };
-        reader.readAsDataURL(file);
+        img.onerror = () => {
+            URL.revokeObjectURL(objUrl);
+            resolve('');
+        };
+        img.src = objUrl;
     });
 }
 async function uploadDataUrlToCloudinary(dataUrl, cloudName, uploadPreset) {
@@ -3970,14 +4061,21 @@ async function processAndAddImageFiles(fileList) {
     const useCloud = Boolean(deployConfig.cloudName && deployConfig.uploadPreset);
     showToast(useCloud ? `Đang nén WebP, đóng dấu & đẩy ${files.length} ảnh lên Cloudinary...` : `Đang nén WebP & đóng dấu ${files.length} ảnh...`, 'info');
     let okCount = 0;
-    for (const f of files) {
-        const dataUrl = await compressAndWatermarkFile(f);
-        if (useCloud) {
-            const url = await uploadDataUrlToCloudinary(dataUrl, deployConfig.cloudName, deployConfig.uploadPreset);
-            if (url) { formImages.push(url); okCount++; continue; }
-        }
-        formImages.push(dataUrl);
-        okCount++;
+    const batchSize = 3;
+    for (let i = 0; i < files.length; i += batchSize) {
+        const batch = files.slice(i, i + batchSize);
+        const results = await Promise.all(batch.map(async (f) => {
+            const dataUrl = await compressAndWatermarkFile(f);
+            if (!dataUrl) return '';
+            if (useCloud) {
+                const url = await uploadDataUrlToCloudinary(dataUrl, deployConfig.cloudName, deployConfig.uploadPreset);
+                if (url) return url;
+            }
+            return dataUrl;
+        }));
+        results.forEach(item => {
+            if (item) { formImages.push(item); okCount++; }
+        });
     }
     renderFormImagesPreview();
     showToast(`Đã thêm ${okCount} ảnh thành công!`);
@@ -4379,7 +4477,7 @@ function renderAdminLightbox() {
     document.getElementById('lbDeleteBtn').classList.toggle('hidden', !lbEditable);
     const lbWmLayer = document.getElementById('lbWatermarkLayer');
     lbWmLayer.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
-    bakeWatermarkToImgEl(imgEl, watermarkConfig, lbWmLayer);
+    bakeWatermarkToImgEl(imgEl, watermarkConfig, lbWmLayer, true);
 
     document.getElementById('lbThumbs').innerHTML = list.map((s, i) => `
         <button type="button" onclick="lbIdx=${i}; renderAdminLightbox()"
@@ -4536,15 +4634,25 @@ async function saveRoomForm(e) {
             : { ...rooms[existingIdx], ...payload, ...(publishNow ? { createdAt: now } : {}) };
 
         if (isLiveMode && supabaseClient) {
-            const { error } = isNew
-                ? await supabaseClient.from('rooms_public').insert(toDbPublic(fullRoom, true))
-                : await supabaseClient.from('rooms_public').update(toDbPublic(fullRoom, publishNow)).eq('id', targetId);
-            if (error) {
-                showToast(error.code === '23505' ? `Mã phòng ${payload.code} đã tồn tại!` : ('Lỗi lưu phòng: ' + error.message), 'error');
-                return;
+            if (isNew) {
+                const { error } = await supabaseClient.from('rooms_public').insert(toDbPublic(fullRoom, true));
+                if (error) {
+                    showToast(error.code === '23505' ? `Mã phòng ${payload.code} đã tồn tại!` : ('Lỗi lưu phòng: ' + error.message), 'error');
+                    return;
+                }
+                const { error: privErr } = await supabaseClient.from('rooms_private').upsert(toDbPrivate(fullRoom));
+                if (privErr) showToast('Đã lưu phòng công khai, nhưng lỗi lưu thông tin nội bộ: ' + privErr.message, 'error');
+            } else {
+                const [pubRes, privRes] = await Promise.all([
+                    supabaseClient.from('rooms_public').update(toDbPublic(fullRoom, publishNow)).eq('id', targetId),
+                    supabaseClient.from('rooms_private').upsert(toDbPrivate(fullRoom))
+                ]);
+                if (pubRes.error) {
+                    showToast(pubRes.error.code === '23505' ? `Mã phòng ${payload.code} đã tồn tại!` : ('Lỗi lưu phòng: ' + pubRes.error.message), 'error');
+                    return;
+                }
+                if (privRes.error) showToast('Đã lưu phòng công khai, nhưng lỗi lưu thông tin nội bộ: ' + privRes.error.message, 'error');
             }
-            const { error: privErr } = await supabaseClient.from('rooms_private').upsert(toDbPrivate(fullRoom));
-            if (privErr) showToast('Đã lưu phòng công khai, nhưng lỗi lưu thông tin nội bộ: ' + privErr.message, 'error');
         }
 
         if (isNew) rooms.unshift(fullRoom);
@@ -4699,7 +4807,7 @@ function renderPreviewImage() {
     document.getElementById('pvImgCounter').textContent = `${previewImgIdx + 1} / ${imgs.length}`;
     const pvWmLayer = document.getElementById('pvWatermarkLayer');
     pvWmLayer.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:'));
-    bakeWatermarkToImgEl(imgEl, watermarkConfig, pvWmLayer);
+    bakeWatermarkToImgEl(imgEl, watermarkConfig, pvWmLayer, true);
     document.querySelectorAll('#pvThumbs img').forEach((el, idx) => {
         el.classList.toggle('border-brand-600', idx === previewImgIdx);
         el.classList.toggle('border-transparent', idx !== previewImgIdx);

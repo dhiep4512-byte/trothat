@@ -63,7 +63,7 @@ img.src = window.FALLBACK_ROOM_IMG;
         .custom-cluster-icon.large { background: rgba(234, 88, 12, 0.24); }
         .custom-cluster-icon.large span { background: #ea580c; width: 40px; height: 40px; font-size: 14px; }
         @keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 104, 255, 0.38); } 50% { box-shadow: 0 0 0 8px rgba(0, 104, 255, 0); } }
-        .zalo-pulse { animation: softPulse 2.4s infinite; }
+        @media (hover: hover) { .zalo-pulse { animation: softPulse 2.4s infinite; } }
         .wm-overlay { pointer-events: none; position: absolute; inset: 0; overflow: hidden; display: flex; padding: 8px; z-index: 5; gap: 6px; }
         .wm-badge { display: inline-flex; align-items: center; gap: 5px; background: transparent; color: #fff; padding: 3px 8px; font-size: 28px; font-weight: 800; line-height: 1.1; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.6); white-space: nowrap; }
         .wm-badge.wm-size-sm { font-size: 22px; padding: 2px 6px; }
@@ -79,7 +79,7 @@ img.src = window.FALLBACK_ROOM_IMG;
         .wm-tiled img { height: 56px; width: auto; object-fit: contain; opacity: 0.78; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
         .wm-tiled img.wm-size-sm { height: 40px; }
         .wm-tiled img.wm-size-lg { height: 76px; }
-        .room-card { content-visibility: auto; contain-intrinsic-size: 360px; }
+        .room-card { content-visibility: auto; contain-intrinsic-size: 360px; contain: layout style; }
         .room-card img, #detailMainImg, #lightboxImg { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
         .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
         select.brand-select option { background-color: #ffffff; color: #0f172a; }
@@ -179,7 +179,7 @@ img.src = window.FALLBACK_ROOM_IMG;
 <body class="min-h-screen flex flex-col">
     <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1500] flex flex-col gap-2 items-center pointer-events-none w-[92%] max-w-md"></div>
 
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-11 sm:h-12 flex items-center justify-between gap-2">
             <button onclick="resetAllFilters()" class="flex items-center gap-2 text-left group">
                 <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-700 to-brand-900 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
@@ -533,7 +533,56 @@ function getVisibleSavedIds() { return savedIds.filter(id => rooms.some(r => r.i
 function toPublicRoom(r) { const dist = String(r.district || ''); return { id: String(r.id || ''), code: String(r.code || ''), title: normalizeRoomTitle(r.title, dist), district: dist, publicAddress: String(r.publicAddress || r.public_address || ''), price: Number(r.price) || 0, area: Number(r.area) || 25, type: String(r.type || 'Studio'), availableCount: Number(r.availableCount ?? r.available_count) || 1, active: Boolean(r.active), lat: Number(r.lat) || 21.0285, lng: Number(r.lng) || 105.8150, images: Array.isArray(r.images) ? r.images : [], videoUrl: String(r.videoUrl || r.video_url || ''), fees: r.fees || {}, elevator: Boolean(r.elevator), balcony: Boolean(r.balcony), noOwner: Boolean(r.noOwner ?? r.no_owner), pet: Boolean(r.pet), ev: Boolean(r.ev), furniture: String(r.furniture || ''), desc: String(r.desc || r.description || ''), views: Math.max(0, Number(r.views) || 0), lastCheckedAt: typeof r.lastCheckedAt === 'number' ? r.lastCheckedAt : (Date.parse(r.last_checked_at) || Date.parse(r.created_at) || (typeof r.createdAt === 'number' ? r.createdAt : 0)), createdAt: typeof r.createdAt === 'number' ? r.createdAt : (Date.parse(r.created_at) || 0) }; }
 function renderWatermarkOverlayHtml(rawCfg, isDataUrl) { const cfg = normalizeWatermarkConfig(rawCfg); if (!cfg.enabled || isDataUrl) return ''; const sl = cfg.logoEnabled ? sanitizeUrl(cfg.logoDataUrl, true) : ''; const txt = cfg.textEnabled ? String(cfg.text || '').trim() : ''; if (!sl && !txt) return ''; const pos = { 'top-left': 'items-start justify-start', 'top-right': 'items-start justify-end', 'bottom-left': 'items-end justify-start', 'bottom-right': 'items-end justify-end', 'center': 'items-center justify-center' }; const lCls = `wm-size-${cfg.logoSize}`, tCls = `wm-size-${cfg.textSize}`; const buildLogo = (withOp) => `<div class="wm-logo-only ${lCls}"${withOp ? ` style="opacity:${cfg.logoOpacity}"` : ''}><img src="${escapeHtml(sl)}" alt="logo"></div>`; const buildText = (withOp) => `<div class="wm-badge ${tCls}"${withOp ? ` style="opacity:${cfg.textOpacity}"` : ''}><span>${escapeHtml(txt)}</span></div>`; if (sl && txt && cfg.logoPosition === cfg.textPosition && cfg.logoPosition !== 'tiled') return `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['bottom-right']}"><div class="inline-flex items-center gap-1.5 flex-wrap">${buildLogo(true)}${buildText(true)}</div></div>`; let html = ''; if (sl) html += cfg.logoPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.logoOpacity}"><div class="wm-tiled">${Array(8).fill(`<img class="${lCls}" src="${escapeHtml(sl)}" alt="logo">`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.logoPosition] || pos['top-left']}" style="opacity:${cfg.logoOpacity}">${buildLogo(false)}</div>`; if (txt) html += cfg.textPosition === 'tiled' ? `<div class="wm-overlay" style="opacity:${cfg.textOpacity}"><div class="wm-tiled">${Array(8).fill(`<span class="${tCls}">${escapeHtml(txt)}</span>`).join('')}</div></div>` : `<div class="wm-overlay ${pos[cfg.textPosition] || pos['bottom-right']}" style="opacity:${cfg.textOpacity}">${buildText(false)}</div>`; return html; }
 const wmBakedCache = new Map();
+const WM_CACHE_MAX = 60;
 const wmLogoImgCache = new Map();
+let isUserScrolling = false;
+let userScrollTimer = null;
+function markUserScrolling() {
+    isUserScrolling = true;
+    clearTimeout(userScrollTimer);
+    userScrollTimer = setTimeout(() => {
+        isUserScrolling = false;
+        pumpWmBakeQueue();
+    }, 220);
+}
+window.addEventListener('scroll', markUserScrolling, { passive: true });
+window.addEventListener('touchmove', markUserScrolling, { passive: true });
+function setWmBakedCache(key, url) {
+    if (wmBakedCache.has(key)) wmBakedCache.delete(key);
+    wmBakedCache.set(key, url);
+    if (wmBakedCache.size > WM_CACHE_MAX) {
+        const oldestKey = wmBakedCache.keys().next().value;
+        const oldestUrl = wmBakedCache.get(oldestKey);
+        wmBakedCache.delete(oldestKey);
+        if (oldestUrl && oldestUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(oldestUrl); } catch {}
+        }
+    }
+}
+const wmBakeQueue = [];
+let wmBakeActive = 0;
+let wmCardObserver = null;
+function scheduleIdleTask(fn) {
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(fn, { timeout: 300 });
+    } else {
+        setTimeout(fn, 32);
+    }
+}
+function pumpWmBakeQueue() {
+    const maxConc = window.innerWidth < 768 ? 1 : 2;
+    while (wmBakeActive < maxConc && wmBakeQueue.length > 0) {
+        const next = wmBakeQueue[0];
+        if (!next.priority && isUserScrolling) return;
+        wmBakeQueue.shift();
+        if (!next.imgEl.isConnected) continue;
+        wmBakeActive++;
+        next.run().finally(() => {
+            wmBakeActive--;
+            if (wmBakeQueue.length > 0) scheduleIdleTask(pumpWmBakeQueue);
+        });
+    }
+}
 function loadWatermarkLogoImage(logoDataUrl) {
     if (!logoDataUrl) return Promise.resolve(null);
     if (wmLogoImgCache.has(logoDataUrl)) return wmLogoImgCache.get(logoDataUrl);
@@ -641,7 +690,7 @@ function getWatermarkCacheKey(src, rawCfg) {
     const c = normalizeWatermarkConfig(rawCfg);
     return `${src}|${c.enabled}|${c.logoEnabled}|${c.logoPosition}|${c.logoSize}|${c.logoOpacity}|${c.textEnabled}|${c.text}|${c.textPosition}|${c.textSize}|${c.textOpacity}|${c.logoDataUrl ? c.logoDataUrl.length : 0}`;
 }
-function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
+function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl, priority = false) {
     if (!imgEl) return;
     const origSrc = imgEl.dataset.wmOrig || imgEl.getAttribute('src') || '';
     if (!origSrc || origSrc.startsWith('data:') || origSrc.startsWith('blob:') || origSrc === window.FALLBACK_ROOM_IMG) return;
@@ -650,7 +699,8 @@ function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
     const hasText = cfg.enabled && cfg.textEnabled && !!String(cfg.text || '').trim();
     if (!hasLogo && !hasText) return;
     imgEl.dataset.wmOrig = origSrc;
-    const key = getWatermarkCacheKey(origSrc, cfg);
+    const isCard = imgEl.hasAttribute('data-wm-bake');
+    const key = getWatermarkCacheKey(origSrc, cfg) + (isCard ? '|c' : '|d');
     const findOverlay = () => overlayEl || (imgEl.parentElement && imgEl.parentElement.querySelector('.wm-overlay'));
     const applyBaked = (bakedUrl) => {
         if (!imgEl.isConnected || imgEl.dataset.wmOrig !== origSrc) return;
@@ -662,42 +712,73 @@ function bakeWatermarkToImgEl(imgEl, rawCfg, overlayEl) {
         }
     };
     if (wmBakedCache.has(key)) return applyBaked(wmBakedCache.get(key));
-    const probe = new Image();
-    probe.crossOrigin = 'anonymous';
-    probe.onload = async () => {
-        try {
-            const maxDim = 1200;
-            let w = probe.naturalWidth || probe.width, h = probe.naturalHeight || probe.height;
-            if (!w || !h) return;
-            if (w > maxDim || h > maxDim) {
-                const ratio = Math.min(maxDim / w, maxDim / h);
-                w = Math.round(w * ratio); h = Math.round(h * ratio);
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(probe, 0, 0, w, h);
-            await drawWatermarkOnCanvas(ctx, w, h, cfg);
-            const saveUrl = (url) => {
-                if (!url) return;
-                wmBakedCache.set(key, url);
-                applyBaked(url);
-            };
-            if (canvas.toBlob) {
-                canvas.toBlob((blob) => {
-                    if (blob) saveUrl(URL.createObjectURL(blob));
-                    else { try { saveUrl(canvas.toDataURL('image/jpeg', 0.88)); } catch {} }
-                }, 'image/webp', 0.88);
-            } else {
-                saveUrl(canvas.toDataURL('image/jpeg', 0.88));
-            }
-        } catch {}
-    };
-    probe.src = origSrc;
+    if (imgEl.dataset.wmQueuedKey === key) return;
+    imgEl.dataset.wmQueuedKey = key;
+    const runTask = () => new Promise((resolve) => {
+        if (!imgEl.isConnected || imgEl.dataset.wmOrig !== origSrc) return resolve();
+        const probe = new Image();
+        probe.crossOrigin = 'anonymous';
+        probe.onload = async () => {
+            try {
+                const maxDim = isCard ? 600 : 1200;
+                const quality = isCard ? 0.82 : 0.88;
+                let w = probe.naturalWidth || probe.width, h = probe.naturalHeight || probe.height;
+                if (!w || !h) return resolve();
+                if (w > maxDim || h > maxDim) {
+                    const ratio = Math.min(maxDim / w, maxDim / h);
+                    w = Math.round(w * ratio); h = Math.round(h * ratio);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(probe, 0, 0, w, h);
+                await drawWatermarkOnCanvas(ctx, w, h, cfg);
+                const saveUrl = (url) => {
+                    if (!url) return resolve();
+                    setWmBakedCache(key, url);
+                    applyBaked(url);
+                    resolve();
+                };
+                if (canvas.toBlob) {
+                    canvas.toBlob((blob) => {
+                        if (blob) saveUrl(URL.createObjectURL(blob));
+                        else { try { saveUrl(canvas.toDataURL('image/jpeg', quality)); } catch { resolve(); } }
+                    }, 'image/webp', quality);
+                } else {
+                    saveUrl(canvas.toDataURL('image/jpeg', quality));
+                }
+            } catch { resolve(); }
+        };
+        probe.onerror = () => resolve();
+        probe.src = origSrc;
+    });
+    if (priority) {
+        wmBakeQueue.unshift({ imgEl, priority: true, run: runTask });
+        pumpWmBakeQueue();
+    } else {
+        wmBakeQueue.push({ imgEl, priority: false, run: runTask });
+        scheduleIdleTask(pumpWmBakeQueue);
+    }
 }
 function bakeAllWatermarksIn(container, rawCfg) {
     if (!container) return;
-    container.querySelectorAll('img[data-wm-bake]').forEach(el => bakeWatermarkToImgEl(el, rawCfg));
+    if (wmCardObserver) { wmCardObserver.disconnect(); wmCardObserver = null; }
+    const imgs = container.querySelectorAll('img[data-wm-bake]');
+    if (!imgs.length) return;
+    if (typeof IntersectionObserver === 'function') {
+        wmCardObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const el = entry.target;
+                    wmCardObserver.unobserve(el);
+                    bakeWatermarkToImgEl(el, rawCfg, null, false);
+                }
+            });
+        }, { rootMargin: '200px 0px' });
+        imgs.forEach(el => wmCardObserver.observe(el));
+    } else {
+        imgs.forEach(el => bakeWatermarkToImgEl(el, rawCfg, null, false));
+    }
 }
 function waitForTurnstile(timeoutMs = 12000) {
 if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve(window.turnstile);
@@ -887,22 +968,34 @@ function updateDetailSaveBtn() { if (!currentDetailRoom) return; document.getEle
 function toggleSaveCurrentDetail() { if (currentDetailRoom) toggleSaveRoom(currentDetailRoom.id); }
 function sendSavedRoomsVia(ch) { const ls = rooms.filter(r => savedIds.includes(r.id) && isRoomVisibleToGuest(r)); if (!ls.length) return; const msg = 'Chào bạn, mình muốn hỏi các phòng đã lưu: ' + ls.map(r => `${r.code} (${r.publicAddress} - ${r.price}tr)`).join(', '); recordContactAction(ch, null, `Hỏi gộp ${ls.length} phòng`); if (ch === 'messenger') safeOpenUrl(`${normalizeMessengerUrl(contactConfig.messengerUrl)}?text=${encodeURIComponent(msg)}`); else { copyText(msg); showToast(`Đã copy ${ls.length} mã phòng!`); safeOpenUrl(`https://zalo.me/${encodeURIComponent(String(contactConfig.zaloPhone).replace(/\D/g, ''))}`); } }
 let cardImageTimers = [];
+let cardSlideObserver = null;
 function clearCardImageSlideshow() {
 cardImageTimers.forEach(t => clearTimeout(t));
 cardImageTimers = [];
+if (cardSlideObserver) { cardSlideObserver.disconnect(); cardSlideObserver = null; }
 }
 function startCardImageSlideshow() {
 clearCardImageSlideshow();
-document.querySelectorAll('#roomsGrid img[data-card-imgs]').forEach(img => {
+const imgs = document.querySelectorAll('#roomsGrid img[data-card-imgs]');
+if (typeof IntersectionObserver === 'function' && imgs.length) {
+cardSlideObserver = new IntersectionObserver((entries) => {
+entries.forEach(e => { e.target.dataset.inView = e.isIntersecting ? '1' : '0'; });
+}, { rootMargin: '80px 0px' });
+imgs.forEach(img => { img.dataset.inView = '0'; cardSlideObserver.observe(img); });
+}
+const isMobile = window.innerWidth < 640;
+imgs.forEach(img => {
 let pool = [];
 try { pool = JSON.parse(img.dataset.cardImgs || '[]'); } catch { pool = []; }
 if (pool.length <= 1) return;
 const scheduleNext = () => {
 if (!img.isConnected) return;
-const delay = 1000 + Math.floor(Math.random() * 2001);
+const delay = isMobile
+    ? (3000 + Math.floor(Math.random() * 2600))
+    : (1400 + Math.floor(Math.random() * 2000));
 const tid = setTimeout(() => {
 if (!img.isConnected) return;
-if (document.hidden || viewMode === 'map') { scheduleNext(); return; }
+if (document.hidden || viewMode === 'map' || isUserScrolling || img.dataset.inView === '0') { scheduleNext(); return; }
 const cur = Number(img.dataset.cardIdx || 0);
 let next = Math.floor(Math.random() * pool.length);
 if (next === cur) next = (cur + 1) % pool.length;
@@ -910,7 +1003,7 @@ const nextSrc = pool[next];
 img.dataset.cardIdx = String(next);
 const wrap = img.parentElement;
 if (!wrap) { img.src = nextSrc; scheduleNext(); return; }
-const nextKey = getWatermarkCacheKey(nextSrc, watermarkConfig);
+const nextKey = getWatermarkCacheKey(nextSrc, watermarkConfig) + '|c';
 const cachedNext = wmBakedCache.get(nextKey);
 const pre = new Image();
 pre.onload = () => {
@@ -929,7 +1022,7 @@ setTimeout(() => {
 if (img.isConnected) {
 img.dataset.wmOrig = nextSrc;
 img.src = cachedNext || nextSrc;
-if (!cachedNext) bakeWatermarkToImgEl(img, watermarkConfig);
+if (!cachedNext) bakeWatermarkToImgEl(img, watermarkConfig, null, false);
 }
 overlay.remove();
 scheduleNext();
@@ -1345,11 +1438,11 @@ function renderDetailSuggestions(room) {
     grid.innerHTML = html;
 }
 function openDetailModal(id) { const r = rooms.find(x => x.id === id); if (!r) return; currentDetailRoom = r; currentDetailImgIdx = 0; detailSuggestionsExpanded = false; recordRoomView(r); document.getElementById('detailCodeBadge').textContent = r.code; document.getElementById('detailTitle').textContent = r.title; const drt = document.getElementById('detailRightTitle'); if (drt) drt.textContent = r.title; const drc = document.getElementById('detailRightCode'); if (drc) drc.textContent = r.code; const drd = document.getElementById('detailRightDistrict'); if (drd) drd.textContent = r.district; document.getElementById('detailPrice').textContent = formatPrice(r.price); document.getElementById('detailArea').textContent = `${r.area} m²`; document.getElementById('detailType').textContent = r.type; document.getElementById('detailAvail').textContent = `Còn ${r.availableCount} phòng`; document.getElementById('detailAddress').textContent = `${r.publicAddress}, ${r.district}, Hà Nội`; const viewsStr = getDisplayedRoomViews(r).toLocaleString('vi-VN'); const dv = document.getElementById('detailViews'); if (dv) { dv.dataset.viewCount = r.id; dv.textContent = viewsStr; } const drv = document.getElementById('detailRightViews'); if (drv) drv.textContent = viewsStr; document.getElementById('detailDesc').textContent = r.desc; const f = r.fees || {}; document.getElementById('detailFeesList').innerHTML = `<div class="p-2 rounded-xl bg-slate-50">Điện: <b>${escapeHtml(f.elec || '3.8k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Nước: <b>${escapeHtml(f.water || '30k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Mạng: <b>${escapeHtml(f.internet || '100k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Dịch vụ: <b>${escapeHtml(f.service || '150k')}</b></div>`; const tags = [r.elevator && 'Thang máy', r.balcony && 'Ban công', r.noOwner && 'Không chung chủ', r.pet && 'Nuôi pet', r.ev && 'Nhận xe điện'].filter(Boolean); document.getElementById('detailAmenitiesList').innerHTML = tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold">${escapeHtml(t)}</span>`).join(''); document.getElementById('tabMediaVideo').classList.toggle('hidden', !r.videoUrl); switchDetailMedia('photos'); const imgs = r.images.length ? r.images : [window.FALLBACK_ROOM_IMG]; document.getElementById('detailPhotoCount').textContent = imgs.length; document.getElementById('detailThumbs').innerHTML = imgs.map((s, i) => `<img src="${escapeHtml(optimizeImageUrl(s, 'card'))}" onclick="currentDetailImgIdx=${i};renderDetailImage()" class="w-16 h-12 object-cover rounded-lg cursor-pointer border-2 shrink-0 transition">`).join(''); renderDetailImage(); renderDetailSuggestions(r); updateDetailSaveBtn(); updateDetailCompareBtn(); const modalBody = document.getElementById('detailModalBody'); if (modalBody) modalBody.scrollTop = 0; document.getElementById('detailModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; ensureLeafletLoaded().then(() => setTimeout(() => { if (!detailMiniMap) { detailMiniMap = L.map('detailMiniMap', { preferCanvas: true }).setView([r.lat, r.lng], 15); L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=vi', { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '&copy; Google Maps' }).addTo(detailMiniMap); } detailMiniMap.eachLayer(l => { if (l instanceof L.Marker) detailMiniMap.removeLayer(l); }); detailMiniMap.setView([r.lat, r.lng], 15); L.marker([r.lat, r.lng]).addTo(detailMiniMap); detailMiniMap.invalidateSize(); }, 150)); }
-function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); const mainImg = document.getElementById('detailMainImg'); mainImg.dataset.wmOrig = src; mainImg.src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; const wmLayer = document.getElementById('detailWatermarkLayer'); wmLayer.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); bakeWatermarkToImgEl(mainImg, watermarkConfig, wmLayer); const thumbs = document.querySelectorAll('#detailThumbs img'); thumbs.forEach((el, idx) => { const active = idx === currentDetailImgIdx; el.style.borderColor = active ? '#0f766e' : 'transparent'; el.style.opacity = active ? '1' : '0.72'; if (active && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }); }
+function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); const mainImg = document.getElementById('detailMainImg'); mainImg.dataset.wmOrig = src; mainImg.src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; const wmLayer = document.getElementById('detailWatermarkLayer'); wmLayer.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); bakeWatermarkToImgEl(mainImg, watermarkConfig, wmLayer, true); const thumbs = document.querySelectorAll('#detailThumbs img'); thumbs.forEach((el, idx) => { const active = idx === currentDetailImgIdx; el.style.borderColor = active ? '#0f766e' : 'transparent'; el.style.opacity = active ? '1' : '0.72'; if (active && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }); }
 function stepDetailImage(d) { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG]; currentDetailImgIdx = (currentDetailImgIdx + d + imgs.length) % imgs.length; renderDetailImage(); }
 function switchDetailMedia(t) { const p = t === 'photos'; document.getElementById('tabMediaPhotos').className = p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'; document.getElementById('tabMediaVideo').className = !p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : (currentDetailRoom?.videoUrl ? 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900' : 'hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'); document.getElementById('detailPhotoWrap').classList.toggle('hidden', !p); document.getElementById('detailThumbs').classList.toggle('hidden', !p); const vw = document.getElementById('detailVideoWrap'); vw.classList.toggle('hidden', p); if (!p && currentDetailRoom?.videoUrl) { const u = sanitizeUrl(currentDetailRoom.videoUrl, false), yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); vw.innerHTML = yt ? `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>` : `<video src="${escapeHtml(u)}" controls autoplay class="w-full h-full"></video>`; } else vw.innerHTML = ''; }
 function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); document.getElementById('detailVideoWrap').innerHTML = ''; if (document.getElementById('compareModal').classList.contains('hidden')) document.body.style.overflow = ''; currentDetailRoom = null; }
-function openLightbox(i) { currentDetailImgIdx = i || 0; const src = optimizeImageUrl(currentDetailRoom.images[currentDetailImgIdx] || window.FALLBACK_ROOM_IMG, 'detail'); const lbImg = document.getElementById('lightboxImg'); lbImg.dataset.wmOrig = src; lbImg.src = src; document.getElementById('lightboxCounter').textContent = `${currentDetailImgIdx + 1} / ${currentDetailRoom.images.length || 1}`; const lbWm = document.getElementById('lbWatermarkLayer'); lbWm.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); bakeWatermarkToImgEl(lbImg, watermarkConfig, lbWm); document.getElementById('lightboxModal').classList.remove('hidden'); }
+function openLightbox(i) { currentDetailImgIdx = i || 0; const src = optimizeImageUrl(currentDetailRoom.images[currentDetailImgIdx] || window.FALLBACK_ROOM_IMG, 'detail'); const lbImg = document.getElementById('lightboxImg'); lbImg.dataset.wmOrig = src; lbImg.src = src; document.getElementById('lightboxCounter').textContent = `${currentDetailImgIdx + 1} / ${currentDetailRoom.images.length || 1}`; const lbWm = document.getElementById('lbWatermarkLayer'); lbWm.innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); bakeWatermarkToImgEl(lbImg, watermarkConfig, lbWm, true); document.getElementById('lightboxModal').classList.remove('hidden'); }
 function stepLightbox(d) { stepDetailImage(d); openLightbox(currentDetailImgIdx); }
 function closeLightbox() { document.getElementById('lightboxModal').classList.add('hidden'); }
 function copyCurrentRoomLink() { if (currentDetailRoom) { copyText(getRoomShareUrl(currentDetailRoom.code)); showToast('Đã sao chép link phòng!'); } }
