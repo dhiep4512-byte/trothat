@@ -105,7 +105,7 @@ img.src = window.FALLBACK_ROOM_IMG;
         #detailRightCol { margin-top: 1.25rem; }
         #detailSuggestionsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .detail-suggest-card {
-            display: flex; align-items: center; gap: 8px; padding: 8px;
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px;
             border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
             text-align: left; cursor: pointer; min-width: 0;
             transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
@@ -119,10 +119,10 @@ img.src = window.FALLBACK_ROOM_IMG;
             flex-shrink: 0; background: #e2e8f0;
         }
         .detail-suggest-more {
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-            padding: 8px; border: 1px solid #dbeafe; border-radius: 12px;
-            background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 700;
-            cursor: pointer; text-align: center; min-height: 62px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+            padding: 10px 12px; border: 1px solid #dbeafe; border-radius: 12px;
+            background: #eff6ff; color: #1d4ed8; font-size: 13px; font-weight: 700;
+            cursor: pointer; text-align: center; min-height: 68px;
             transition: background-color 0.15s ease;
         }
         .detail-suggest-more:hover { background: #dbeafe; }
@@ -133,14 +133,19 @@ img.src = window.FALLBACK_ROOM_IMG;
         #detailRightCol .text-\[11px\] { font-size: 12.5px; line-height: 1.45; }
         #detailPrice { font-size: 20px; line-height: 1.35; }
         #detailArea, #detailType, #detailAvail { font-size: 17.5px; line-height: 1.35; }
-        #detailDesktopCta button { font-size: 15.5px; line-height: 1.4; }
+        #detailDesktopCta button { font-size: 15.5px; line-height: 1.4; padding: 13px 18px; gap: 10px; }
+        #detailMobileFooter button { padding: 12px 16px; gap: 8px; }
         #detailSuggestionsSection h3 { font-size: 16px; line-height: 1.45; }
         #detailSuggestionsSection .text-\[11px\] { font-size: 13px; line-height: 1.45; }
         .detail-suggest-card .text-xs { font-size: 13.5px; line-height: 1.45; }
         .detail-suggest-card .text-\[11px\] { font-size: 12.5px; line-height: 1.45; }
         .detail-suggest-more { font-size: 13px; line-height: 1.4; }
         #detailRightCol h3.text-sm, #detailLeftCol h3.text-sm { font-size: 15.5px; line-height: 1.45; }
-        #detailFeesList, #detailAmenitiesList { font-size: 13.5px; line-height: 1.65; }
+        #detailFeesList { font-size: 13.5px; line-height: 1.65; gap: 10px; }
+        #detailFeesList > div { padding: 10px 12px; }
+        #detailAmenitiesList { font-size: 13.5px; line-height: 1.5; gap: 8px; }
+        #detailAmenitiesList > span { padding: 6px 12px; }
+        #tabMediaPhotos, #tabMediaVideo { padding: 7px 14px; }
         @media (min-width: 1024px) {
             #detailModalBox { max-width: min(1220px, 95vw) !important; max-height: 92vh !important; }
             #detailModalBody {
