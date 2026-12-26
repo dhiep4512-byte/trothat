@@ -100,6 +100,57 @@ img.src = window.FALLBACK_ROOM_IMG;
             10%, 20% { transform: translateX(3px) rotate(3deg); }
         }
         .shake-2s { animation: needRoomShake 2s ease-in-out infinite; }
+        #detailRightHeader { display: none; }
+        #detailRightCol { margin-top: 1.25rem; }
+        #detailSuggestionsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .detail-suggest-card {
+            display: flex; align-items: center; gap: 8px; padding: 8px;
+            border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
+            text-align: left; cursor: pointer; min-width: 0;
+            transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .detail-suggest-card:hover {
+            border-color: #0f766e; background: #f0fdfa;
+            box-shadow: 0 3px 10px rgba(15, 118, 110, 0.12);
+        }
+        .detail-suggest-thumb {
+            width: 46px; height: 46px; border-radius: 8px; object-fit: cover;
+            flex-shrink: 0; background: #e2e8f0;
+        }
+        .detail-suggest-more {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            padding: 8px; border: 1px solid #dbeafe; border-radius: 12px;
+            background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 700;
+            cursor: pointer; text-align: center; min-height: 62px;
+            transition: background-color 0.15s ease;
+        }
+        .detail-suggest-more:hover { background: #dbeafe; }
+        @media (min-width: 1024px) {
+            #detailModalBox { max-width: min(1220px, 95vw) !important; max-height: 92vh !important; }
+            #detailModalBody {
+                display: grid;
+                grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+                gap: 24px;
+                align-items: start;
+            }
+            #detailRightCol { margin-top: 0; }
+            #detailRightHeader { display: block; }
+            #detailGalleryRow { display: flex; gap: 12px; align-items: flex-start; }
+            #detailThumbs {
+                order: -1;
+                flex-direction: column;
+                width: 78px;
+                max-height: 360px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                margin-top: 0 !important;
+                padding-bottom: 0 !important;
+                flex-shrink: 0;
+            }
+            #detailThumbs img { width: 74px !important; height: 56px !important; }
+            #detailPhotoWrap { flex: 1; min-width: 0; aspect-ratio: 16/10 !important; }
+            #detailSuggestionsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -248,7 +299,7 @@ img.src = window.FALLBACK_ROOM_IMG;
     </footer>
 
     <div id="detailModal" onclick="if(event.target===this) closeDetailModal()" class="hidden fixed inset-0 z-[1130] bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full sm:max-w-4xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+        <div id="detailModalBox" class="bg-white w-full sm:max-w-4xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
             <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white sticky top-0 z-20">
                 <div class="flex items-center gap-2 min-w-0">
                     <span id="detailCodeBadge" class="shrink-0 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-extrabold text-xs border border-brand-200">TX325</span>
@@ -261,43 +312,66 @@ img.src = window.FALLBACK_ROOM_IMG;
                     <button aria-label="Đóng chi tiết phòng" onclick="closeDetailModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
                 </div>
             </div>
-            <div class="overflow-y-auto flex-1 p-4 sm:p-6 space-y-5">
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="inline-flex p-1 rounded-xl bg-slate-100 text-xs font-bold">
-                            <button id="tabMediaPhotos" onclick="switchDetailMedia('photos')" class="px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm"><i class="fa-regular fa-images mr-1"></i>Ảnh phòng (<span id="detailPhotoCount">0</span>)</button>
-                            <button id="tabMediaVideo" onclick="switchDetailMedia('video')" class="hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900"><i class="fa-solid fa-circle-play mr-1 text-rose-500"></i>Video thực tế</button>
+            <div id="detailModalBody" class="overflow-y-auto flex-1 p-4 sm:p-6">
+                <div id="detailLeftCol" class="space-y-5">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="inline-flex p-1 rounded-xl bg-slate-100 text-xs font-bold">
+                                <button id="tabMediaPhotos" onclick="switchDetailMedia('photos')" class="px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm"><i class="fa-regular fa-images mr-1"></i>Ảnh phòng (<span id="detailPhotoCount">0</span>)</button>
+                                <button id="tabMediaVideo" onclick="switchDetailMedia('video')" class="hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900"><i class="fa-solid fa-circle-play mr-1 text-rose-500"></i>Video thực tế</button>
+                            </div>
+                            <button onclick="openLightbox(currentDetailImgIdx)" class="text-xs font-semibold text-brand-700 hover:underline"><i class="fa-solid fa-expand mr-1"></i>Phóng to</button>
                         </div>
-                        <button onclick="openLightbox(currentDetailImgIdx)" class="text-xs font-semibold text-brand-700 hover:underline"><i class="fa-solid fa-expand mr-1"></i>Phóng to</button>
+                        <div id="detailGalleryRow">
+                            <div id="detailPhotoWrap" class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] select-none">
+                                <img id="detailMainImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImgError(this)" onclick="openLightbox(currentDetailImgIdx)" class="w-full h-full object-cover cursor-zoom-in transition">
+                                <div id="detailWatermarkLayer"></div>
+                                <button aria-label="Ảnh trước" onclick="stepDetailImage(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                                <button aria-label="Ảnh sau" onclick="stepDetailImage(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                                <div id="detailImgCounter" class="absolute bottom-2.5 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-bold z-10">1 / 1</div>
+                            </div>
+                            <div id="detailVideoWrap" class="hidden bg-black rounded-2xl overflow-hidden aspect-video flex-1"></div>
+                            <div id="detailThumbs" class="flex gap-2 overflow-x-auto no-scrollbar mt-2.5 pb-1"></div>
+                        </div>
                     </div>
-                    <div id="detailPhotoWrap" class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] select-none">
-                        <img id="detailMainImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImgError(this)" onclick="openLightbox(currentDetailImgIdx)" class="w-full h-full object-cover cursor-zoom-in transition">
-                        <div id="detailWatermarkLayer"></div>
-                        <button aria-label="Ảnh trước" onclick="stepDetailImage(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                        <button aria-label="Ảnh sau" onclick="stepDetailImage(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center z-10"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-                        <div id="detailImgCounter" class="absolute bottom-2.5 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-bold z-10">1 / 1</div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-start gap-2 text-sm text-slate-800 font-semibold"><i class="fa-solid fa-location-dot text-brand-600 mt-1"></i><span id="detailAddress">Ngõ 105 Tân Xuân, Bắc Từ Liêm</span></div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0"><i class="fa-regular fa-eye text-brand-600"></i><span id="detailViews">0</span> lượt xem</span>
+                        </div>
+                        <p id="detailDesc" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
                     </div>
-                    <div id="detailVideoWrap" class="hidden bg-black rounded-2xl overflow-hidden aspect-video"></div>
-                    <div id="detailThumbs" class="flex gap-2 overflow-x-auto no-scrollbar mt-2.5 pb-1"></div>
+                    <div class="space-y-2"><h3 class="font-bold text-slate-900 text-sm flex items-center gap-2"><i class="fa-solid fa-map-pin text-brand-600"></i> Vị trí khu vực</h3><div id="detailMiniMap" class="w-full h-56 rounded-2xl border border-slate-200 overflow-hidden z-10"></div></div>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div class="p-3 rounded-2xl bg-brand-50 border border-brand-100"><div class="text-[11px] text-brand-700 font-semibold">Giá thuê</div><div id="detailPrice" class="text-lg font-extrabold text-brand-800 mt-0.5">3.8 tr/th</div></div>
-                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Diện tích</div><div id="detailArea" class="text-base font-bold text-slate-800 mt-0.5">26 m²</div></div>
-                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Loại phòng</div><div id="detailType" class="text-base font-bold text-slate-800 mt-0.5">Studio</div></div>
-                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Tình trạng</div><div id="detailAvail" class="text-base font-bold text-emerald-800 mt-0.5">Còn 2 phòng</div></div>
-                </div>
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-start gap-2 text-sm text-slate-800 font-semibold"><i class="fa-solid fa-location-dot text-brand-600 mt-1"></i><span id="detailAddress">Ngõ 105 Tân Xuân, Bắc Từ Liêm</span></div>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0"><i class="fa-regular fa-eye text-brand-600"></i><span id="detailViews">0</span> lượt xem</span>
+                <div id="detailRightCol" class="space-y-4">
+                    <div id="detailRightHeader" class="space-y-2 pb-3 border-b border-slate-200">
+                        <h3 id="detailRightTitle" class="text-xl font-extrabold text-slate-900 leading-tight">Tiêu đề phòng</h3>
+                        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                            <span>Mã phòng: <b id="detailRightCode" class="text-brand-700">TX325</b></span>
+                            <span class="text-slate-300">|</span>
+                            <span>Quận: <b id="detailRightDistrict" class="text-slate-800">Bắc Từ Liêm</b></span>
+                            <span class="text-slate-300">|</span>
+                            <span>Lượt xem: <b id="detailRightViews" class="text-slate-800">0</b></span>
+                        </div>
                     </div>
-                    <p id="detailDesc" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="p-3 rounded-2xl bg-brand-50 border border-brand-100"><div class="text-[11px] text-brand-700 font-semibold">Giá thuê</div><div id="detailPrice" class="text-lg font-extrabold text-brand-800 mt-0.5">3.8 tr/th</div></div>
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Diện tích</div><div id="detailArea" class="text-base font-bold text-slate-800 mt-0.5">26 m²</div></div>
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Loại phòng</div><div id="detailType" class="text-base font-bold text-slate-800 mt-0.5">Studio</div></div>
+                        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Tình trạng</div><div id="detailAvail" class="text-base font-bold text-emerald-800 mt-0.5">Còn 2 phòng</div></div>
+                    </div>
+                    <div id="detailSuggestionsSection" class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2"><i class="fa-solid fa-house-chimney text-brand-600"></i> Gợi ý các phòng</h3>
+                            <span class="text-[11px] text-slate-500 font-medium">Cùng khu vực & tầm giá</span>
+                        </div>
+                        <div id="detailSuggestionsGrid"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-white"><h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2"><i class="fa-solid fa-receipt text-brand-600"></i> Phí dịch vụ minh bạch</h3><div id="detailFeesList" class="grid grid-cols-2 gap-2.5 text-xs"></div></div>
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-white"><h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2"><i class="fa-solid fa-couch text-accent-500"></i> Nội thất & An toàn PCCC</h3><div id="detailAmenitiesList" class="flex flex-wrap gap-1.5 text-xs"></div></div>
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="p-4 rounded-2xl border border-slate-200 bg-white"><h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2"><i class="fa-solid fa-receipt text-brand-600"></i> Phí dịch vụ minh bạch</h3><div id="detailFeesList" class="grid grid-cols-2 gap-2.5 text-xs"></div></div>
-                    <div class="p-4 rounded-2xl border border-slate-200 bg-white"><h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2"><i class="fa-solid fa-couch text-accent-500"></i> Nội thất & An toàn PCCC</h3><div id="detailAmenitiesList" class="flex flex-wrap gap-1.5 text-xs"></div></div>
-                </div>
-                <div class="space-y-2"><h3 class="font-bold text-slate-900 text-sm flex items-center gap-2"><i class="fa-solid fa-map-pin text-brand-600"></i> Vị trí khu vực</h3><div id="detailMiniMap" class="w-full h-56 rounded-2xl border border-slate-200 overflow-hidden z-10"></div></div>
             </div>
             <div class="p-3.5 sm:px-6 border-t border-slate-200 bg-white grid grid-cols-2 gap-2.5">
                 <button onclick="contactCurrentRoom('zalo')" class="py-3 px-4 rounded-2xl bg-[#0068FF] hover:bg-[#0055d4] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]"><i class="fa-solid fa-comment-dots text-base"></i><span>Nhắn Zalo ngay</span></button>
@@ -1018,8 +1092,60 @@ return out;
 }
 function setViewMode(m) { viewMode = m; const isL = m === 'list'; document.getElementById('listViewContainer').classList.toggle('hidden', !isL); document.getElementById('mapViewContainer').classList.toggle('hidden', isL); const bL = document.getElementById('btnViewList'), bM = document.getElementById('btnViewMap'); if (bL && bM) { bL.className = isL ? 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold bg-white text-brand-700 shadow-sm transition' : 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold text-slate-600 hover:text-slate-900 transition'; bM.className = !isL ? 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold bg-white text-brand-700 shadow-sm transition' : 'flex-1 sm:flex-initial justify-center inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-base font-bold text-slate-600 hover:text-slate-900 transition'; } if (!isL) ensureLeafletLoaded().then(() => { if (!mainMap) { mainMap = L.map('mainMap', { preferCanvas: true }).setView([21.0285, 105.815], 12); L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=vi', { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '&copy; Google Maps', updateWhenIdle: true }).addTo(mainMap); markerClusterGroup = L.markerClusterGroup({ maxClusterRadius: 35, disableClusteringAtZoom: 18, spiderfyDistanceMultiplier: 1.8, animate: false, chunkedLoading: true, iconCreateFunction: c => L.divIcon({ html: `<span>${c.getChildCount()}</span>`, className: c.getChildCount() >= 50 ? 'custom-cluster-icon large' : 'custom-cluster-icon', iconSize: [44, 44] }) }); mainMap.addLayer(markerClusterGroup); markerClusterGroup.on('animationend', () => scheduleMapAutoExpand(4)); mainMap.on('zoomend moveend', () => scheduleMapAutoExpand(6)); } setTimeout(() => { mainMap.invalidateSize(); updateMainMapMarkers(getFilteredRooms()); if (nearMeActive && userRadiusCircle) mainMap.fitBounds(userRadiusCircle.getBounds(), { padding: [24, 24] }); }, 120); }); }
 function updateMainMapMarkers(list) { if (!mainMap || !markerClusterGroup) return; markerClusterGroup.clearLayers(); if (userLocationMarker) { mainMap.removeLayer(userLocationMarker); userLocationMarker = null; } if (userRadiusCircle) { mainMap.removeLayer(userRadiusCircle); userRadiusCircle = null; } if (nearMeActive && userCoords) { userRadiusCircle = L.circle([userCoords.lat, userCoords.lng], { radius: 3000, color: '#1e293b', weight: 2.5, opacity: 0.85, dashArray: '10, 6, 2, 6', fillColor: '#0f172a', fillOpacity: 0.05, interactive: false }).addTo(mainMap); userLocationMarker = L.circleMarker([userCoords.lat, userCoords.lng], { radius: 9, fillColor: '#2563eb', color: '#fff', weight: 3, fillOpacity: 1 }).bindTooltip('Vị trí của bạn (bán kính 3 km)', { direction: 'top', offset: [0, -8] }).addTo(mainMap); } const coords = spreadColocatedCoords(list); markerClusterGroup.addLayers(list.map((r, i) => L.marker(coords[i], { icon: L.divIcon({ html: `<div class="price-marker">${escapeHtml(r.price)}tr</div>`, className: 'leaflet-div-icon', iconSize: [54, 26], iconAnchor: [27, 13] }) }).bindPopup(`<div style="width:200px"><img src="${escapeHtml(optimizeImageUrl(r.images[0] || window.FALLBACK_ROOM_IMG, 'card'))}" style="width:100%;height:100px;object-fit:cover;border-radius:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span style="font-weight:800;color:#0f766e">${formatPrice(r.price)}</span><span style="font-size:11px;color:#64748b">👁 ${getDisplayedRoomViews(r).toLocaleString('vi-VN')}</span></div><div style="font-size:12px;font-weight:700">${escapeHtml(r.code)} - ${escapeHtml(r.publicAddress)}</div><button onclick="openDetailModal('${safeAttrId(r.id)}')" style="margin-top:6px;width:100%;padding:6px;border-radius:8px;background:#0d9488;color:#fff;font-weight:700;border:none">Xem chi tiết</button></div>`))); scheduleMapAutoExpand(4); }
-function openDetailModal(id) { const r = rooms.find(x => x.id === id); if (!r) return; currentDetailRoom = r; currentDetailImgIdx = 0; recordRoomView(r); document.getElementById('detailCodeBadge').textContent = r.code; document.getElementById('detailTitle').textContent = r.title; document.getElementById('detailPrice').textContent = formatPrice(r.price); document.getElementById('detailArea').textContent = `${r.area} m²`; document.getElementById('detailType').textContent = r.type; document.getElementById('detailAvail').textContent = `Còn ${r.availableCount} phòng`; document.getElementById('detailAddress').textContent = `${r.publicAddress}, ${r.district}, Hà Nội`; const dv = document.getElementById('detailViews'); if (dv) { dv.dataset.viewCount = r.id; dv.textContent = getDisplayedRoomViews(r).toLocaleString('vi-VN'); } document.getElementById('detailDesc').textContent = r.desc; const f = r.fees || {}; document.getElementById('detailFeesList').innerHTML = `<div class="p-2 rounded-xl bg-slate-50">Điện: <b>${escapeHtml(f.elec || '3.8k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Nước: <b>${escapeHtml(f.water || '30k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Mạng: <b>${escapeHtml(f.internet || '100k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Dịch vụ: <b>${escapeHtml(f.service || '150k')}</b></div>`; const tags = [r.elevator && 'Thang máy', r.balcony && 'Ban công', r.noOwner && 'Không chung chủ', r.pet && 'Nuôi pet', r.ev && 'Nhận xe điện'].filter(Boolean); document.getElementById('detailAmenitiesList').innerHTML = tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold">${escapeHtml(t)}</span>`).join(''); document.getElementById('tabMediaVideo').classList.toggle('hidden', !r.videoUrl); switchDetailMedia('photos'); const imgs = r.images.length ? r.images : [window.FALLBACK_ROOM_IMG]; document.getElementById('detailPhotoCount').textContent = imgs.length; document.getElementById('detailThumbs').innerHTML = imgs.map((s, i) => `<img src="${escapeHtml(optimizeImageUrl(s, 'card'))}" onclick="currentDetailImgIdx=${i};renderDetailImage()" class="w-16 h-12 object-cover rounded-lg cursor-pointer border-2 shrink-0">`).join(''); renderDetailImage(); updateDetailSaveBtn(); updateDetailCompareBtn(); document.getElementById('detailModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; ensureLeafletLoaded().then(() => setTimeout(() => { if (!detailMiniMap) { detailMiniMap = L.map('detailMiniMap', { preferCanvas: true }).setView([r.lat, r.lng], 15); L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=vi', { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '&copy; Google Maps' }).addTo(detailMiniMap); } detailMiniMap.eachLayer(l => { if (l instanceof L.Marker) detailMiniMap.removeLayer(l); }); detailMiniMap.setView([r.lat, r.lng], 15); L.marker([r.lat, r.lng]).addTo(detailMiniMap); detailMiniMap.invalidateSize(); }, 150)); }
-function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); document.getElementById('detailMainImg').src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; document.getElementById('detailWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); }
+function getSuggestedRooms(room) {
+    if (!room) return [];
+    return rooms
+        .filter(x => x.id !== room.id && isRoomVisibleToGuest(x))
+        .map(x => {
+            let score = 0;
+            if (x.district && room.district && x.district === room.district) score += 50;
+            if (x.type && room.type && x.type === room.type) score += 25;
+            score += Math.max(0, 30 - Math.abs((Number(x.price) || 0) - (Number(room.price) || 0)) * 10);
+            if (x.lat && x.lng && room.lat && room.lng) {
+                score += Math.max(0, 20 - haversineKm(room.lat, room.lng, x.lat, x.lng) * 3);
+            }
+            return { room: x, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 11)
+        .map(item => item.room);
+}
+let detailSuggestionsExpanded = false;
+function renderDetailSuggestions(room) {
+    const sec = document.getElementById('detailSuggestionsSection');
+    const grid = document.getElementById('detailSuggestionsGrid');
+    if (!sec || !grid) return;
+    const list = getSuggestedRooms(room);
+    if (!list.length) {
+        sec.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
+    }
+    sec.classList.remove('hidden');
+    const hasMore = list.length > 6;
+    const visible = (hasMore && !detailSuggestionsExpanded) ? list.slice(0, 5) : list;
+    let html = visible.map(sr => {
+        const img = optimizeImageUrl((sr.images && sr.images[0]) || window.FALLBACK_ROOM_IMG, 'card');
+        const priceTxt = `${(Number(sr.price) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}tr`;
+        const metaTxt = `${sr.area || 25}m² • ${sr.district || sr.type || ''}`;
+        return `<button type="button" onclick="openDetailModal('${safeAttrId(sr.id)}')" class="detail-suggest-card" title="${escapeHtml(sr.title)}">
+            <img src="${escapeHtml(img)}" onerror="handleImgError(this)" alt="${escapeHtml(sr.code)}" class="detail-suggest-thumb">
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(sr.code)} <span class="text-brand-700">• ${escapeHtml(priceTxt)}</span></div>
+                <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(metaTxt)}</div>
+            </div>
+        </button>`;
+    }).join('');
+    if (hasMore) {
+        html += `<button type="button" onclick="detailSuggestionsExpanded=!detailSuggestionsExpanded;renderDetailSuggestions(currentDetailRoom)" class="detail-suggest-more">
+            <span>${detailSuggestionsExpanded ? 'Thu gọn' : 'Xem thêm phòng khác'}</span>
+            <i class="fa-solid fa-chevron-right" style="transform:rotate(${detailSuggestionsExpanded ? '-90deg' : '90deg'});font-size:10px" aria-hidden="true"></i>
+        </button>`;
+    }
+    grid.innerHTML = html;
+}
+function openDetailModal(id) { const r = rooms.find(x => x.id === id); if (!r) return; currentDetailRoom = r; currentDetailImgIdx = 0; detailSuggestionsExpanded = false; recordRoomView(r); document.getElementById('detailCodeBadge').textContent = r.code; document.getElementById('detailTitle').textContent = r.title; const drt = document.getElementById('detailRightTitle'); if (drt) drt.textContent = r.title; const drc = document.getElementById('detailRightCode'); if (drc) drc.textContent = r.code; const drd = document.getElementById('detailRightDistrict'); if (drd) drd.textContent = r.district; document.getElementById('detailPrice').textContent = formatPrice(r.price); document.getElementById('detailArea').textContent = `${r.area} m²`; document.getElementById('detailType').textContent = r.type; document.getElementById('detailAvail').textContent = `Còn ${r.availableCount} phòng`; document.getElementById('detailAddress').textContent = `${r.publicAddress}, ${r.district}, Hà Nội`; const viewsStr = getDisplayedRoomViews(r).toLocaleString('vi-VN'); const dv = document.getElementById('detailViews'); if (dv) { dv.dataset.viewCount = r.id; dv.textContent = viewsStr; } const drv = document.getElementById('detailRightViews'); if (drv) drv.textContent = viewsStr; document.getElementById('detailDesc').textContent = r.desc; const f = r.fees || {}; document.getElementById('detailFeesList').innerHTML = `<div class="p-2 rounded-xl bg-slate-50">Điện: <b>${escapeHtml(f.elec || '3.8k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Nước: <b>${escapeHtml(f.water || '30k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Mạng: <b>${escapeHtml(f.internet || '100k')}</b></div><div class="p-2 rounded-xl bg-slate-50">Dịch vụ: <b>${escapeHtml(f.service || '150k')}</b></div>`; const tags = [r.elevator && 'Thang máy', r.balcony && 'Ban công', r.noOwner && 'Không chung chủ', r.pet && 'Nuôi pet', r.ev && 'Nhận xe điện'].filter(Boolean); document.getElementById('detailAmenitiesList').innerHTML = tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold">${escapeHtml(t)}</span>`).join(''); document.getElementById('tabMediaVideo').classList.toggle('hidden', !r.videoUrl); switchDetailMedia('photos'); const imgs = r.images.length ? r.images : [window.FALLBACK_ROOM_IMG]; document.getElementById('detailPhotoCount').textContent = imgs.length; document.getElementById('detailThumbs').innerHTML = imgs.map((s, i) => `<img src="${escapeHtml(optimizeImageUrl(s, 'card'))}" onclick="currentDetailImgIdx=${i};renderDetailImage()" class="w-16 h-12 object-cover rounded-lg cursor-pointer border-2 shrink-0 transition">`).join(''); renderDetailImage(); renderDetailSuggestions(r); updateDetailSaveBtn(); updateDetailCompareBtn(); const modalBody = document.getElementById('detailModalBody'); if (modalBody) modalBody.scrollTop = 0; document.getElementById('detailModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; ensureLeafletLoaded().then(() => setTimeout(() => { if (!detailMiniMap) { detailMiniMap = L.map('detailMiniMap', { preferCanvas: true }).setView([r.lat, r.lng], 15); L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=vi', { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '&copy; Google Maps' }).addTo(detailMiniMap); } detailMiniMap.eachLayer(l => { if (l instanceof L.Marker) detailMiniMap.removeLayer(l); }); detailMiniMap.setView([r.lat, r.lng], 15); L.marker([r.lat, r.lng]).addTo(detailMiniMap); detailMiniMap.invalidateSize(); }, 150)); }
+function renderDetailImage() { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG], src = optimizeImageUrl(imgs[currentDetailImgIdx], 'detail'); document.getElementById('detailMainImg').src = src; document.getElementById('detailImgCounter').textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`; document.getElementById('detailWatermarkLayer').innerHTML = renderWatermarkOverlayHtml(watermarkConfig, src.startsWith('data:')); const thumbs = document.querySelectorAll('#detailThumbs img'); thumbs.forEach((el, idx) => { const active = idx === currentDetailImgIdx; el.style.borderColor = active ? '#0f766e' : 'transparent'; el.style.opacity = active ? '1' : '0.72'; if (active && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }); }
 function stepDetailImage(d) { const imgs = currentDetailRoom.images.length ? currentDetailRoom.images : [window.FALLBACK_ROOM_IMG]; currentDetailImgIdx = (currentDetailImgIdx + d + imgs.length) % imgs.length; renderDetailImage(); }
 function switchDetailMedia(t) { const p = t === 'photos'; document.getElementById('tabMediaPhotos').className = p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'; document.getElementById('tabMediaVideo').className = !p ? 'px-3 py-1.5 rounded-lg bg-white text-brand-700 shadow-sm' : (currentDetailRoom?.videoUrl ? 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900' : 'hidden px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900'); document.getElementById('detailPhotoWrap').classList.toggle('hidden', !p); document.getElementById('detailThumbs').classList.toggle('hidden', !p); const vw = document.getElementById('detailVideoWrap'); vw.classList.toggle('hidden', p); if (!p && currentDetailRoom?.videoUrl) { const u = sanitizeUrl(currentDetailRoom.videoUrl, false), yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); vw.innerHTML = yt ? `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>` : `<video src="${escapeHtml(u)}" controls autoplay class="w-full h-full"></video>`; } else vw.innerHTML = ''; }
 function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); document.getElementById('detailVideoWrap').innerHTML = ''; if (document.getElementById('compareModal').classList.contains('hidden')) document.body.style.overflow = ''; currentDetailRoom = null; }
